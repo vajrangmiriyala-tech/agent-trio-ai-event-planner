@@ -1,4 +1,4 @@
-/* Shared checks for the Agent Trio planner v3.
+/* Shared checks for the Agent Trio planner v4.
    Runs in Node (tests/planner.test.js, via `npm test`) and in the browser
    (tests/run-tests.html, and live inside the app itself) from the same
    code, so all three agree. Fixed "today" is 2026-12-09, so date maths
@@ -10,6 +10,7 @@
   "use strict";
   var TODAY = new Date("2026-12-09T00:00:00");
   var DEMO = { type: "college-fest", name: "", date: "2026-12-20", budget: 50000, guests: 200 };
+  var WEDDING = { type: "wedding", name: "", date: "2027-01-15", budget: 200000, guests: 300 };
   function fest(budget, guests, date) {
     return { type: "college-fest", name: "", date: date || "2026-12-20", budget: budget, guests: guests };
   }
@@ -427,6 +428,45 @@
       var shares = Planner.TEMPLATES["college-fest"].budget.reduce(function (s, x) { return s + x[2]; }, 0);
       assert.strictEqual(shares, 100);
       assert.strictEqual(Planner.TEMPLATES["college-fest"].schedule[0][0], 540);
+    });
+
+    /* 8. Second demo: wedding, 2027-01-15, Rs. 2,00,000, 300 guests (5 checks) */
+    check("demo2: wedding budget lines are exactly 48000, 64000, 28000, 20000, 12000, 12000, 16000", function () {
+      var p = Planner.buildPlan(WEDDING, TODAY);
+      assert.deepStrictEqual(p.cats.map(function (c) { return c.amount; }), [48000, 64000, 28000, 20000, 12000, 12000, 16000]);
+      assert.strictEqual(p.totalCheck, 200000);
+      assert.strictEqual(p.budgetOk, true);
+      assert.strictEqual(p.draftTotal, 200000);
+    });
+    check("demo2: wedding sums exactly to Rs. 2,00,000 with Rs. 666 per guest", function () {
+      var p = Planner.buildPlan(WEDDING, TODAY);
+      assert.strictEqual(p.perHead, 666);
+      assert.strictEqual(p.daysUntil, 37);
+      assert.strictEqual(Planner.verifyBudget(p.cats, 200000), true);
+    });
+    check("demo2: wedding runs 7 AM to 4 PM in 11 blocks, no overlaps", function () {
+      var p = Planner.buildPlan(WEDDING, TODAY);
+      assert.strictEqual(p.schedule.length, 11);
+      assert.strictEqual(Planner.timeLabel(p.schedule[0][0]), "7:00 AM");
+      assert.strictEqual(Planner.timeLabel(p.schedule[10][0] + p.schedule[10][1]), "4:00 PM");
+      assert.strictEqual(p.scheduleOk, true);
+      assert.strictEqual(Planner.verifySchedule(p.schedule).ok, true);
+      assert.ok(/setup/i.test(p.schedule[0][2]), "first block is not setup");
+    });
+    check("demo2: wedding has 11 checklist items and 3 risks, all with fixes", function () {
+      var p = Planner.buildPlan(WEDDING, TODAY);
+      assert.strictEqual(p.checks.length, 11);
+      assert.strictEqual(p.risks.length, 3);
+      assert.ok(p.risks.some(function (r) { return /spending gate|large budget/i.test(r.title); }));
+      assert.ok(!p.risks.some(function (r) { return /crowd/i.test(r.title); }), "300 guests is not over the crowd limit");
+      p.risks.forEach(function (r) { assert.ok(r.fix && r.fix.length > 10); });
+    });
+    check("demo2: wedding needs no money move and matches the shared DEMOS record", function () {
+      var p = Planner.buildPlan(WEDDING, TODAY);
+      assert.strictEqual(p.fixes.length, 0);
+      assert.strictEqual(p.changes.length, 0);
+      assert.deepStrictEqual(Planner.DEMOS.wedding, WEDDING);
+      assert.deepStrictEqual(Planner.DEMOS.fest, DEMO);
     });
 
     return checks;
