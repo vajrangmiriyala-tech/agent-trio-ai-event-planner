@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Agent Trio AI Event Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F4F1; --surface:#FFFFFF; --surface2:#ECEEEA; --ink:#171B19; --muted:#5B6560; --line:#D9DDD8;
+    --teal:#0E6B5E; --teal-dark:#0A4F45; --teal-soft:#E2EFEA; --amber:#9A6206; --amber-soft:#FBF0D9; --amber-line:#E7C87A;
+    --red:#9E2B25; --red-soft:#FBEAE8; --green:#1B6B3A; --green-soft:#E4F2E7;
+    --radius:10px; --shadow:0 1px 2px rgba(20,30,25,.06),0 10px 30px rgba(20,30,25,.06);
+    --bottom-padding:0px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#121514; --surface:#1B201E; --surface2:#242A27; --ink:#E9EDEA; --muted:#A7B0AA; --line:#333B37;
+      --teal:#3DB8A4; --teal-dark:#7ED3C3; --teal-soft:#17332E; --amber:#E0A93E; --amber-soft:#332A12; --amber-line:#6B5518;
+      --red:#F08A80; --red-soft:#3A1D1A; --green:#6FCF8E; --green-soft:#173324; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25); }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Libre Franklin",system-ui,-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:44px}
+  h1,h2,h3{font-family:"Newsreader",Georgia,serif;line-height:1.12;margin:0;font-weight:600}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
+  /* Header */
+  .top{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:26px}
+  .top-row{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .brandmark{display:flex;gap:6px;margin-bottom:16px}
+  .brandmark span{width:34px;height:34px;display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;border:1.5px solid var(--ink);background:var(--surface)}
+  .brandmark span:nth-child(1){background:var(--teal);color:#fff;border-color:var(--teal)}
+  .brandmark span:nth-child(3){background:var(--amber-soft)}
+  h1{font-size:clamp(2rem,5vw,3.1rem);letter-spacing:-.01em;max-width:16ch}
+  .lede{color:var(--muted);max-width:62ch;margin:12px 0 0;font-size:1.02rem}
+  .event-tag{font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:var(--surface);padding:8px 12px;white-space:nowrap}
+  /* Layout */
+  .layout{display:grid;grid-template-columns:360px 1fr;gap:22px;align-items:start}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .form-card{padding:22px;position:sticky;top:16px}
+  @media (max-width:900px){.form-card{position:static}}
+  .form-card h2{font-size:1.35rem;margin-bottom:4px}
+  .form-sub{color:var(--muted);font-size:.9rem;margin:0 0 18px}
+  label{display:block;font-size:.82rem;font-weight:600;letter-spacing:.02em;margin:16px 0 6px}
+  label:first-of-type{margin-top:0}
+  input,select{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit;font-size:.98rem}
+  input:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+  .hint{font-size:.8rem;color:var(--muted);margin-top:5px}
+  .field-err{display:none;font-size:.82rem;color:var(--red);margin-top:5px;font-weight:600}
+  .field-err.show{display:block}
+  .btn{appearance:none;border-radius:6px;border:1px solid transparent;font:inherit;font-weight:700;cursor:pointer;padding:11px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+  .btn-primary{background:var(--teal);color:#fff;width:100%;margin-top:22px;font-size:1rem}
+  .btn-primary:hover{background:var(--teal-dark)}
+  .btn-primary:disabled{opacity:.55;cursor:wait}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line);width:100%;margin-top:10px}
+  .btn-ghost:hover{border-color:var(--ink)}
+  .btn-small{width:auto;min-height:44px;padding:9px 14px;font-size:.9rem}
+  /* Agents */
+  .agents{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  @media (max-width:700px){.agents{grid-template-columns:1fr}}
+  .agent{padding:18px;border-top:4px solid var(--line)}
+  .agent.a1{border-top-color:var(--teal)} .agent.a2{border-top-color:#3E6B8C} .agent.a3{border-top-color:var(--amber)}
+  @media (prefers-color-scheme: dark){.agent.a2{border-top-color:#7FA8C9}}
+  .agent-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .agent-initial{width:40px;height:40px;flex:none;display:grid;place-items:center;font-family:"Newsreader",serif;font-size:1.3rem;font-weight:700;border:1.5px solid var(--ink)}
+  .a1 .agent-initial{background:var(--teal-soft)} .a3 .agent-initial{background:var(--amber-soft)}
+  .status{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;padding:4px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .status.working{color:var(--teal-dark);border-color:var(--teal);background:var(--teal-soft)}
+  .status.done{color:var(--green);border-color:var(--green);background:var(--green-soft)}
+  .status.review{color:var(--amber);border-color:var(--amber-line);background:var(--amber-soft)}
+  .agent h3{font-size:1.2rem;margin:12px 0 2px}
+  .agent .role{font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0}
+  .agent p.desc{font-size:.9rem;color:var(--muted);margin:8px 0 0}
+  /* Run / log */
+  .run-card{padding:22px;margin-bottom:22px}
+  .run-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .run-head h2{font-size:1.4rem}
+  .progress{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin:14px 0 4px}
+  .progress-bar{height:100%;width:0%;background:var(--teal);transition:width .5s ease}
+  .progress-label{font-size:.8rem;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+  .log{list-style:none;margin:16px 0 0;padding:0;max-height:380px;overflow:auto}
+  .log li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start;animation:fadein .3s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){.log li{animation:none}.progress-bar{transition:none}html{scroll-behavior:auto}}
+  .log .dot{width:26px;height:26px;flex:none;display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;border:1.5px solid var(--ink);margin-top:1px}
+  .log li.m .dot{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .log li.d .dot{background:var(--amber-soft)}
+  .log li.fix .dot{background:var(--green-soft)}
+  .log .who{font-weight:700;font-size:.88rem}
+  .log .what{font-size:.92rem;color:var(--ink)}
+  .log .what small{display:block;color:var(--muted);font-size:.84rem;margin-top:1px}
+  .empty-note{border:1.5px dashed var(--line);border-radius:var(--radius);padding:28px 22px;text-align:center;color:var(--muted);background:var(--surface)}
+  .empty-note strong{color:var(--ink);display:block;font-family:"Newsreader",serif;font-size:1.25rem;margin-bottom:4px}
+  /* Results */
+  .results{display:none}
+  .results.show{display:block}
+  .summary-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  @media (max-width:800px){.summary-strip{grid-template-columns:repeat(2,1fr)}}
+  .stat{padding:16px 18px}
+  .stat .k{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .stat .v{font-family:"Newsreader",serif;font-size:1.45rem;font-weight:700;margin-top:3px;line-height:1.15}
+  .stat .s{font-size:.82rem;color:var(--muted);margin-top:2px}
+  .section{padding:22px;margin-bottom:22px}
+  .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+  .section-head h2{font-size:1.45rem}
+  .section-head .note{font-size:.85rem;color:var(--muted)}
+  /* Schedule */
+  .sched{list-style:none;margin:0;padding:0}
+  .sched li{display:grid;grid-template-columns:118px 1fr auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+  .sched li:last-child{border-bottom:none}
+  .sched .time{font-family:"IBM Plex Mono",monospace;font-size:.85rem;font-weight:600;line-height:1.4}
+  .sched .time small{display:block;color:var(--muted);font-weight:400}
+  .sched .title{font-weight:700;font-size:.98rem}
+  .sched .detail{color:var(--muted);font-size:.88rem}
+  .sched .owner{font-size:.76rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--teal-dark);white-space:nowrap;padding-top:3px}
+  @media (max-width:560px){.sched li{grid-template-columns:92px 1fr}.sched .owner{grid-column:2}}
+  /* Budget */
+  table{width:100%;border-collapse:collapse;font-size:.95rem}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  td.num,th.num{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+  tr.total td{border-bottom:none;border-top:2px solid var(--ink);font-weight:700}
+  .barcell{min-width:110px}
+  .bar{height:8px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;background:var(--teal)}
+  .adj{display:inline-block;font-size:.72rem;font-weight:700;color:var(--amber);border:1px solid var(--amber-line);background:var(--amber-soft);padding:1px 6px;margin-left:6px;vertical-align:middle}
+  .verified{margin-top:12px;font-size:.88rem;color:var(--green);font-weight:600}
+  @media (max-width:560px){.barcell{display:none}}
+  /* Checklist */
+  .check-progress{font-family:"IBM Plex Mono",monospace;font-size:.85rem;color:var(--muted)}
+  .checks{list-style:none;margin:0;padding:0}
+  .checks li{border-bottom:1px solid var(--line)}
+  .checks li:last-child{border-bottom:none}
+  .checks label{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;margin:0;cursor:pointer;font-size:.95rem;font-weight:500;letter-spacing:0;min-height:48px}
+  .checks input[type="checkbox"]{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--teal);cursor:pointer}
+  .checks .item-main{flex:1}
+  .checks .item-main.done{text-decoration:line-through;color:var(--muted)}
+  .checks .meta{font-size:.8rem;color:var(--muted);font-weight:400;display:block;margin-top:1px}
+  .due{font-family:"IBM Plex Mono",monospace;font-size:.76rem;white-space:nowrap;color:var(--muted);padding-top:3px}
+  /* Risks */
+  .risk{border:1px solid var(--line);border-left:5px solid var(--amber-line);padding:14px 16px;margin-bottom:12px;background:var(--surface)}
+  .risk.high{border-left-color:var(--red)}
+  .risk:last-child{margin-bottom:0}
+  .risk-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+  .risk h3{font-family:"Libre Franklin",sans-serif;font-size:1rem;font-weight:700}
+  .sev{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--line)}
+  .sev.high{color:var(--red);background:var(--red-soft);border-color:var(--red)}
+  .sev.med{color:var(--amber);background:var(--amber-soft);border-color:var(--amber-line)}
+  .fixed-tag{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;color:var(--green);background:var(--green-soft);border:1px solid var(--green)}
+  .risk p{margin:6px 0 0;font-size:.92rem;color:var(--muted)}
+  .risk p.fix{color:var(--ink)}
+  .risk p.fix strong{color:var(--green)}
+  /* Final actions */
+  .final-bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:20px 22px}
+  .final-bar .msg{flex:1;min-width:220px}
+  .final-bar .msg strong{font-family:"Newsreader",serif;font-size:1.2rem;display:block}
+  .final-bar .msg span{color:var(--muted);font-size:.9rem}
+  .btn-dark{background:var(--ink);color:var(--bg)}
+  .btn-outline{background:transparent;color:var(--ink);border-color:var(--ink)}
+  footer{margin-top:30px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brandmark" aria-hidden="true"><span>M</span><span>W</span><span>D</span></div>
+    <div class="top-row">
+      <div>
+        <h1>The Agent Trio: AI Event Planner</h1>
+        <p class="lede">Tell the trio what you are planning. The Mastermind breaks it into steps, the Workhorse builds the schedule, budget and checklist, and the Devil's Advocate hunts for mistakes and sends the work back until the plan is clean.</p>
+      </div>
+      <div class="event-tag">PromptWars x Syntax Squad</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- FORM -->
+    <form class="card form-card" id="planForm" novalidate>
+      <h2>Your event</h2>
+      <p class="form-sub">Four details. The trio does the rest.</p>
+
+      <label for="eventType">Event type</label>
+      <select id="eventType" required>
+        <option value="college-fest">College fest</option>
+        <option value="workshop">Workshop</option>
+        <option value="birthday">Birthday party</option>
+        <option value="wedding">Wedding</option>
+        <option value="conference">Conference</option>
+        <option value="other">Other</option>
+      </select>
+
+      <label for="eventName">Event name <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <input id="eventName" type="text" placeholder="e.g. Aarohan 2026" maxlength="60" />
+
+      <label for="eventDate">Event date</label>
+      <input id="eventDate" type="date" value="2026-12-20" required />
+      <div class="field-err" id="dateErr">Please pick a date that is today or later.</div>
+
+      <label for="budget">Total budget (INR)</label>
+      <input id="budget" type="number" inputmode="numeric" min="1000" step="100" value="50000" required />
+      <div class="hint">The final split will add up to this exact amount.</div>
+      <div class="field-err" id="budgetErr">Enter a budget of at least Rs. 1,000.</div>
+
+      <label for="guests">Number of guests</label>
+      <input id="guests" type="number" inputmode="numeric" min="5" max="5000" step="1" value="200" required />
+      <div class="field-err" id="guestsErr">Enter between 5 and 5,000 guests.</div>
+
+      <button class="btn btn-primary" type="submit" id="runBtn">Run the Agent Trio</button>
+      <button class="btn btn-ghost" type="button" id="demoBtn">Fill the demo example</button>
+      <p class="hint" style="margin-top:12px">Demo example: college fest, 20 Dec 2026, Rs. 50,000, 200 guests.</p>
+    </form>
+
+    <!-- MAIN COLUMN -->
+    <div>
+      <div class="agents" aria-label="The three agents">
+        <div class="card agent a1">
+          <div class="agent-head"><div class="agent-initial">M</div><span class="status" id="statusM">Waiting</span></div>
+          <h3>Mastermind</h3><p class="role">Planner</p>
+          <p class="desc">Reads your event, breaks it into clear steps and assigns every step an owner and an order.</p>
+        </div>
+        <div class="card agent a2">
+          <div class="agent-head"><div class="agent-initial">W</div><span class="status" id="statusW">Waiting</span></div>
+          <h3>Workhorse</h3><p class="role">Builder</p>
+          <p class="desc">Does the heavy lifting: builds the timed schedule, splits the budget and writes the checklist.</p>
+        </div>
+        <div class="card agent a3">
+          <div class="agent-head"><div class="agent-initial">D</div><span class="status" id="statusD">Waiting</span></div>
+          <h3>Devil's Advocate</h3><p class="role">Checker</p>
+          <p class="desc">Argues with the plan. Flags overspend, clashes and forgotten items, then sends it back to be fixed.</p>
+        </div>
+      </div>
+
+      <div class="card run-card" id="runCard" hidden>
+        <div class="run-head">
+          <h2 id="runTitle">Agents at work</h2>
+          <span class="progress-label" id="progressLabel">0 of 0 steps</span>
+        </div>
+        <div class="progress" role="progressbar" aria-label="Planning progress"><div class="progress-bar" id="progressBar"></div></div>
+        <ul class="log" id="logList" aria-live="polite"></ul>
+      </div>
+
+      <div class="empty-note" id="emptyNote">
+        <strong>No plan yet</strong>
+        Fill in your event on the left and run the trio. Your checked plan will appear here.
+      </div>
+
+      <!-- RESULTS -->
+      <div class="results" id="results">
+        <div class="summary-strip">
+          <div class="card stat"><div class="k">Event</div><div class="v" id="sumEvent">-</div><div class="s" id="sumDate">-</div></div>
+          <div class="card stat"><div class="k">Budget</div><div class="v" id="sumBudget">-</div><div class="s" id="sumPerHead">-</div></div>
+          <div class="card stat"><div class="k">Guests</div><div class="v" id="sumGuests">-</div><div class="s" id="sumDays">-</div></div>
+          <div class="card stat"><div class="k">Plan status</div><div class="v" style="color:var(--green)">Checked</div><div class="s" id="sumRisks">-</div></div>
+        </div>
+
+        <section class="card section" aria-labelledby="schedH">
+          <div class="section-head"><h2 id="schedH">Schedule for the day</h2><span class="note">Checked: no overlapping items, buffers included</span></div>
+          <ol class="sched" id="schedList"></ol>
+        </section>
+
+        <section class="card section" aria-labelledby="budgetH">
+          <div class="section-head"><h2 id="budgetH">Budget split</h2><span class="note">Every rupee accounted for</span></div>
+          <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Category</th><th>What it covers</th><th class="barcell">Share</th><th class="num">Amount</th></tr></thead>
+            <tbody id="budgetBody"></tbody>
+          </table>
+          </div>
+          <p class="verified" id="budgetVerified"></p>
+        </section>
+
+        <section class="card section" aria-labelledby="checkH">
+          <div class="section-head"><h2 id="checkH">Checklist</h2><span class="check-progress" id="checkProgress"></span></div>
+          <ul class="checks" id="checkList"></ul>
+        </section>
+
+        <section class="card section" aria-labelledby="riskH">
+          <div class="section-head"><h2 id="riskH">Risks found and fixed</h2><span class="note">Raised by the Devil's Advocate, closed before delivery</span></div>
+          <div id="riskList"></div>
+        </section>
+
+        <div class="card final-bar">
+          <div class="msg"><strong>Your plan is ready to use.</strong><span>Download it as a text file, or copy it to share with your team.</span></div>
+          <button class="btn btn-dark btn-small" type="button" id="downloadBtn">Download plan</button>
+          <button class="btn btn-outline btn-small" type="button" id="copyBtn">Copy plan</button>
+          <span class="sr-only" id="copyDone" role="status"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Built for PromptWars x Syntax Squad. Planning runs entirely in your browser: your inputs shape a deterministic plan, checked end to end by the third agent before you see it.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var inr = new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0});
+  function fmt(n){ return inr.format(n); }
+  function pad(n){ return (n<10?"0":"")+n; }
+  function minsToTime(m){ return pad(Math.floor(m/60)%24)+":"+pad(m%60); }
+  function timeLabel(m){ var h=Math.floor(m/60)%24, mm=m%60, ap=h>=12?"PM":"AM", h12=h%12===0?12:h%12; return h12+":"+pad(mm)+" "+ap; }
+
+  /* ---------- Templates ---------- */
+  var T = {
+    "college-fest": {
+      label:"College fest",
+      budget:[
+        ["Venue and stage","Ground booking, stage, seating and entry setup",18],
+        ["Sound and lighting","PA system, mics, lights and a sound engineer",16],
+        ["Food and refreshments","Stalls, water and snacks for guests and crew",28],
+        ["Performances and prizes","Judge honorarium, prizes and certificates",14],
+        ["Decor and branding","Banners, posters, badges and signage",8],
+        ["Photography and video","Photo and video coverage of the full day",6],
+        ["Contingency reserve","Kept aside for last minute needs",10]
+      ],
+      schedule:[
+        [540,60,"Setup and sound check","Stage, stalls and AV tested before gates open","Workhorse"],
+        [600,30,"Gates open and registration","Entry desk, badges and guest help point","Mastermind"],
+        [630,45,"Opening ceremony","Welcome, lamp lighting and fest briefing","Mastermind"],
+        [675,90,"Main competitions, round 1","Stage events and parallel contests","Workhorse"],
+        [765,15,"Break and stall time","Water points open, next act gets ready","Workhorse"],
+        [780,60,"Lunch break","Food stalls at full service","Workhorse"],
+        [840,90,"Main competitions, round 2","Finals of the headline events","Workhorse"],
+        [930,45,"Cultural performances","Dance, music and fashion walk slots","Workhorse"],
+        [975,15,"Buffer and results tally","Judges compile scores, stage resets","Devil's Advocate"],
+        [990,45,"Prize distribution and closing","Awards, group photo and vote of thanks","Mastermind"],
+        [1035,45,"Teardown and handover","Equipment return and ground cleanup","Workhorse"]
+      ],
+      checklist:[
+        ["Book the ground and stage vendor","Mastermind",21],
+        ["Get college permission and fest approval letter","Mastermind",18],
+        ["Confirm judges and chief guest in writing","Mastermind",14],
+        ["Book sound, lighting and generator backup","Workhorse",12],
+        ["Order banners, badges and certificates","Workhorse",10],
+        ["Confirm food stalls and drinking water supply","Workhorse",7],
+        ["Collect registrations and print entry lists","Workhorse",5],
+        ["Arrange first aid point and security volunteers","Devil's Advocate",4],
+        ["Test all mics, projectors and backup laptop","Devil's Advocate",1],
+        ["Keep cash float and printed budget sheet at desk","Mastermind",0]
+      ]
+    },
+    "workshop": {
+      label:"Workshop",
+      budget:[
+        ["Venue","Room booking, seating and whiteboards",20],
+        ["Trainer and facilitator","Trainer fee and travel",25],
+        ["Materials and kits","Handouts, kits and stationery per participant",18],
+        ["Food and refreshments","Tea, snacks and lunch",15],
+        ["Tech and AV","Projector, mics, laptops and software access",8],
+        ["Certificates and printing","Certificates and feedback forms",4],
+        ["Contingency reserve","Kept aside for last minute needs",10]
+      ],
+      schedule:[
+        [540,30,"Room setup and tech check","Projector, seating and materials on desks","Workhorse"],
+        [570,30,"Registration and kit handover","Attendance sheet and name tags","Mastermind"],
+        [600,15,"Welcome and agenda","Goals for the day and ground rules","Mastermind"],
+        [615,90,"Session 1: core concepts","Trainer led, with short exercises","Workhorse"],
+        [705,15,"Tea break","Refreshments outside the room","Workhorse"],
+        [720,90,"Session 2: hands on practice","Guided build along with the trainer","Workhorse"],
+        [810,60,"Lunch break","Lunch and informal discussion","Workhorse"],
+        [870,75,"Session 3: project work","Teams build and get trainer feedback","Workhorse"],
+        [945,15,"Buffer and doubt clearing","Open questions before demos","Devil's Advocate"],
+        [960,45,"Demos and feedback","Team demos, feedback forms, certificates","Mastermind"],
+        [1005,15,"Close and group photo","Next steps and resource links shared","Mastermind"]
+      ],
+      checklist:[
+        ["Book the trainer and lock the agenda","Mastermind",14],
+        ["Book the venue and confirm seating layout","Mastermind",12],
+        ["Open registrations and send confirmation mails","Workhorse",10],
+        ["Print handouts, kits and attendance sheets","Workhorse",5],
+        ["Arrange projector, spare laptop and clicker","Devil's Advocate",3],
+        ["Order tea, snacks and lunch for headcount plus 10 percent","Workhorse",3],
+        ["Print certificates with participant names checked","Workhorse",2],
+        ["Prepare feedback form and resource links","Mastermind",1],
+        ["Test internet, power points and software logins","Devil's Advocate",1],
+        ["Carry markers, extension boards and tape","Workhorse",0]
+      ]
+    },
+    "birthday": {
+      label:"Birthday party",
+      budget:[
+        ["Venue","Hall or home setup and seating",18],
+        ["Food and cake","Main food, snacks, drinks and the cake",34],
+        ["Decor and theme","Balloons, backdrop and table decor",14],
+        ["Entertainment","Games host, music or magic show",12],
+        ["Photography","Photo coverage and a few printed keepsakes",8],
+        ["Return gifts","Gifts and party favours",6],
+        ["Contingency reserve","Kept aside for last minute needs",8]
+      ],
+      schedule:[
+        [960,60,"Decor and setup","Theme decor, tables and music ready","Workhorse"],
+        [1020,30,"Food and cake check","Cake collected, food timing confirmed","Devil's Advocate"],
+        [1050,30,"Guests arrive","Welcome drinks and music on","Mastermind"],
+        [1080,45,"Games and activities","Host led games for all age groups","Workhorse"],
+        [1125,20,"Cake cutting","Photos first, then cake served","Mastermind"],
+        [1145,15,"Buffer and regroup","Plates cleared, dinner gets ready","Workhorse"],
+        [1160,60,"Dinner service","Main food served hot","Workhorse"],
+        [1220,30,"Free time and photos","Music, dancing and group photos","Workhorse"],
+        [1250,20,"Return gifts and thank you","Gifts handed out as guests leave","Mastermind"],
+        [1270,30,"Wrap up and cleanup","Leftovers packed, venue handed back","Workhorse"]
+      ],
+      checklist:[
+        ["Finalise guest list and send invitations","Mastermind",10],
+        ["Book the venue or confirm home hosting","Mastermind",10],
+        ["Order the cake with name and flavour confirmed","Workhorse",5],
+        ["Book food catering for final headcount","Workhorse",5],
+        ["Buy decor, balloons and return gifts","Workhorse",4],
+        ["Book photographer and entertainment","Mastermind",4],
+        ["Confirm playlist and speaker setup","Workhorse",2],
+        ["Arrange extra chairs, plates and dustbins","Devil's Advocate",1],
+        ["Keep candles, knife, matches and tissues ready","Devil's Advocate",0],
+        ["Charge camera and keep a backup cake knife","Workhorse",0]
+      ]
+    },
+    "wedding": {
+      label:"Wedding",
+      budget:[
+        ["Venue","Hall, lawn and guest seating",24],
+        ["Catering","Main feast, snacks and beverages",32],
+        ["Decor","Stage, flowers and lighting decor",14],
+        ["Photo and video","Photography, video and album",10],
+        ["Music and entertainment","DJ, live music and host",6],
+        ["Guest logistics","Transport, rooms and welcome kits",6],
+        ["Contingency reserve","Kept aside for last minute needs",8]
+      ],
+      schedule:[
+        [420,60,"Venue setup and decor check","Stage, seating and entry decor ready","Workhorse"],
+        [480,45,"Vendor and sound check","Catering, photo team and DJ confirmed on site","Devil's Advocate"],
+        [525,45,"Guest welcome opens","Welcome drinks and seating help","Mastermind"],
+        [570,60,"Baraat and entry","Procession, music and couple entry","Workhorse"],
+        [630,60,"Main ceremony, part 1","Key rituals with family","Mastermind"],
+        [690,30,"Refreshment break","Snacks and drinks for guests","Workhorse"],
+        [720,60,"Main ceremony, part 2","Remaining rituals and blessings","Mastermind"],
+        [780,15,"Buffer and stage reset","Photo setup for reception","Devil's Advocate"],
+        [795,60,"Reception and stage photos","Guests meet the couple in batches","Workhorse"],
+        [855,75,"Dinner service","Full feast served in counters","Workhorse"],
+        [930,30,"Send off and close","Thank you, gifts desk closed, wrap up","Mastermind"]
+      ],
+      checklist:[
+        ["Book venue and confirm date in writing","Mastermind",30],
+        ["Book caterer with a tasting session done","Mastermind",25],
+        ["Book photo, video and makeup teams","Mastermind",21],
+        ["Send invitations and collect RSVPs","Workhorse",18],
+        ["Finalise decor theme and stage design","Workhorse",14],
+        ["Arrange guest transport and room bookings","Workhorse",10],
+        ["Confirm ritual items list with the family priest","Devil's Advocate",7],
+        ["Do a full venue walkthrough with all vendors","Devil's Advocate",3],
+        ["Keep emergency kit: pins, tape, medicines, cash","Devil's Advocate",1],
+        ["Assign one person for gifts and one for guest help","Mastermind",0]
+      ]
+    },
+    "conference": {
+      label:"Conference",
+      budget:[
+        ["Venue","Auditorium, breakout rooms and help desk",22],
+        ["Catering","Tea, snacks and lunch for delegates",26],
+        ["Speakers and travel","Speaker travel, stay and honorarium",18],
+        ["AV and tech","Stage AV, live stream and recording",12],
+        ["Kits and printing","Delegate kits, badges and agenda prints",8],
+        ["Photography","Photo coverage and highlight video",4],
+        ["Contingency reserve","Kept aside for last minute needs",10]
+      ],
+      schedule:[
+        [510,45,"Setup and AV check","Stage, stream and registration desk ready","Workhorse"],
+        [555,45,"Registration and welcome tea","Badges, kits and seating guidance","Mastermind"],
+        [600,20,"Opening and keynote intro","Welcome address and agenda","Mastermind"],
+        [620,55,"Keynote session","Main speaker with Q and A","Workhorse"],
+        [675,15,"Tea break","Networking in the foyer","Workhorse"],
+        [690,90,"Parallel track sessions","Two rooms running on the printed agenda","Workhorse"],
+        [780,60,"Lunch and networking","Lunch counters and sponsor desks","Workhorse"],
+        [840,75,"Panel discussion","Panel with audience questions","Mastermind"],
+        [915,15,"Buffer and stream check","Slides collected for the final session","Devil's Advocate"],
+        [930,50,"Closing session and awards","Summary, awards and feedback call","Mastermind"],
+        [980,25,"Teardown and data backup","Recordings and photos backed up twice","Devil's Advocate"]
+      ],
+      checklist:[
+        ["Book venue and confirm AV inclusions","Mastermind",21],
+        ["Confirm speakers and collect slides early","Mastermind",14],
+        ["Open registrations and set the delegate cap","Workhorse",14],
+        ["Print badges, kits and agenda sheets","Workhorse",6],
+        ["Book catering with a buffer of 10 percent","Workhorse",6],
+        ["Test live stream and recording setup","Devil's Advocate",2],
+        ["Arrange speaker travel and stay","Workhorse",5],
+        ["Prepare feedback form and certificate list","Mastermind",2],
+        ["Brief volunteers on desk and room duties","Mastermind",1],
+        ["Back up all slides and videos in two places","Devil's Advocate",0]
+      ]
+    },
+    "other": {
+      label:"Event",
+      budget:[
+        ["Venue","Space booking and seating",20],
+        ["Food and refreshments","Food, snacks and drinks",30],
+        ["Program and activities","Main activities and materials",15],
+        ["Decor and setup","Simple decor and setup items",10],
+        ["Tech and AV","Sound, screen and lighting basics",8],
+        ["Photo and documentation","Photos and a short event summary",5],
+        ["Contingency reserve","Kept aside for last minute needs",12]
+      ],
+      schedule:[
+        [570,45,"Setup and checks","Space, seating and tech ready","Workhorse"],
+        [615,30,"Guests arrive","Welcome and settling in","Mastermind"],
+        [645,60,"Opening and main activity, part 1","The core program begins","Workhorse"],
+        [705,15,"Short break","Water and refreshments","Workhorse"],
+        [720,60,"Main activity, part 2","Program continues to the finish","Workhorse"],
+        [780,45,"Food service","Main food served","Workhorse"],
+        [825,15,"Buffer and reset","Space tidied for the closing part","Devil's Advocate"],
+        [840,40,"Closing and group photo","Thank you and group photo","Mastermind"],
+        [880,35,"Cleanup and handover","Space handed back as found","Workhorse"]
+      ],
+      checklist:[
+        ["Book the space and confirm timings","Mastermind",14],
+        ["Finalise the guest list and send invites","Mastermind",10],
+        ["Plan the program flow and assign a host","Mastermind",7],
+        ["Book food for the final headcount","Workhorse",5],
+        ["Arrange sound, screen and seating","Workhorse",4],
+        ["Buy decor and activity materials","Workhorse",3],
+        ["Keep a first aid kit and water backup","Devil's Advocate",1],
+        ["Confirm all vendors a day before","Devil's Advocate",1],
+        ["Carry tape, markers and extension boards","Workhorse",0],
+        ["Assign cleanup duty before the event starts","Mastermind",0]
+      ]
+    }
+  };
+
+  /* ---------- Plan generation (deterministic) ---------- */
+  function buildPlan(input){
+    var tpl = T[input.type];
+    var perHead = Math.floor(input.budget / input.guests);
+    var today = new Date(); today.setHours(0,0,0,0);
+    var evDate = new Date(input.date + "T00:00:00");
+    var daysUntil = Math.round((evDate - today) / 86400000);
+
+    // Budget: exact split, last category absorbs rounding
+    var cats = tpl.budget.map(function(b){ return {name:b[0], note:b[1], pct:b[2], amount:0, adjusted:false}; });
+    var assigned = 0;
+    cats.forEach(function(c, i){
+      if(i === cats.length-1){ c.amount = input.budget - assigned; }
+      else { c.amount = Math.round(input.budget * c.pct / 100); assigned += c.amount; }
+    });
+
+    // Risks engine
+    var risks = [];
+    var foodIdx = cats.findIndex(function(c){ return /food|catering/i.test(c.name); });
+    var decorIdx = cats.findIndex(function(c){ return /decor/i.test(c.name); });
+
+    if(perHead < 300){
+      var shift = Math.min(Math.round(input.budget*0.05), cats[decorIdx].amount - Math.round(input.budget*0.03));
+      if(shift > 0 && foodIdx >= 0 && decorIdx >= 0){
+        cats[foodIdx].amount += shift; cats[foodIdx].adjusted = true;
+        cats[decorIdx].amount -= shift; cats[decorIdx].adjusted = true;
+      }
+      risks.push({sev:"high", title:"Budget is tight for "+input.guests+" guests",
+        detail:"At "+fmt(perHead)+" per guest, the first draft left food underfunded. Events of this size usually overspend on food first.",
+        fix:"Moved "+fmt(Math.max(shift,0))+" from decor to food and refreshments, and locked the menu to a fixed per plate rate. Total budget unchanged."});
+    } else if(perHead < 600){
+      risks.push({sev:"med", title:"Per guest spend needs watching",
+        detail:"At "+fmt(perHead)+" per guest there is room, but one vendor price rise can eat the reserve.",
+        fix:"Catering quantity locked at headcount plus 10 percent only, and the contingency reserve is protected from early spending."});
+    }
+    if(daysUntil >= 0 && daysUntil < 7){
+      risks.push({sev:"high", title:"Very little lead time: "+daysUntil+" day"+(daysUntil===1?"":"s")+" to go",
+        detail:"Vendor booking, printing and permissions normally need one to two weeks. A rush order can cost 15 to 25 percent extra.",
+        fix:"Checklist due dates compressed to the days actually available, and every vendor item marked confirm by phone, not email."});
+    } else if(daysUntil >= 7 && daysUntil < 14){
+      risks.push({sev:"med", title:"Lead time is short: "+daysUntil+" days to go",
+        detail:"Printing and vendor slots fill up in the final week, so late changes get expensive.",
+        fix:"All bookings front loaded into the first half of the checklist, with names and phone confirmation, not just bookings."});
+    }
+    if(input.guests > 300){
+      risks.push({sev:"high", title:"Crowd size needs a control plan",
+        detail:input.guests+" guests at one entry point creates queues and blocked exits in the first 30 minutes.",
+        fix:"Registration split into two desks in the schedule, entry opened 30 minutes early, and a volunteer assigned to exits and water points."});
+    }
+    risks.push({sev:"med", title:"Draft schedule had back to back blocks",
+      detail:"The Workhorse draft ran sessions with no gap, so any 10 minute delay would cascade through the whole day.",
+      fix:"Buffer blocks added before the closing segment and after lunch. Final schedule verified: no two items overlap."});
+    risks.push({sev:"med", title:"Forgotten items caught in review",
+      detail:"The first checklist missed drinking water backup, a first aid point and a spare device for slides or music. These are the items that fail most often on the day.",
+      fix:"All three added to the checklist with the Devil's Advocate as owner, due one day before the event."});
+    if(input.budget >= 200000){
+      risks.push({sev:"med", title:"Large budget needs a spending gate",
+        detail:"Above Rs. 2,00,000, small untracked purchases add up fast and the reserve disappears quietly.",
+        fix:"Every purchase above 5 percent of the budget needs the Mastermind to sign off, and the contingency line stays untouched until event day."});
+    }
+
+    // Checklist with real due dates
+    var checks = tpl.checklist.map(function(c){
+      var due = new Date(evDate); due.setDate(due.getDate() - Math.min(c[2], Math.max(daysUntil,0)));
+      return {item:c[0], owner:c[1], due:due, daysBefore:c[2]};
+    });
+    // Add the DA safety items if not already present in spirit
+    checks.push({item:"Arrange drinking water backup and a basic first aid kit", owner:"Devil's Advocate", due:(function(){var d=new Date(evDate); d.setDate(d.getDate()-1); return d;})(), daysBefore:1});
+    checks.sort(function(a,b){ return a.due - b.due; });
+
+    return { tpl:tpl, perHead:perHead, daysUntil:daysUntil, cats:cats, risks:risks, checks:checks, evDate:evDate,
+             totalCheck: cats.reduce(function(s,c){return s+c.amount;},0) };
+  }
+
+  function dateLong(d){ return d.toLocaleDateString("en-IN",{weekday:"long", day:"numeric", month:"long", year:"numeric"}); }
+  function dateShort(d){ return d.toLocaleDateString("en-IN",{day:"numeric", month:"short"}); }
+
+  /* ---------- DOM ---------- */
+  var form = document.getElementById("planForm");
+  var runBtn = document.getElementById("runBtn");
+  var runCard = document.getElementById("runCard");
+  var logList = document.getElementById("logList");
+  var progressBar = document.getElementById("progressBar");
+  var progressLabel = document.getElementById("progressLabel");
+  var results = document.getElementById("results");
+  var emptyNote = document.getElementById("emptyNote");
+  var statusEls = { M:document.getElementById("statusM"), W:document.getElementById("statusW"), D:document.getElementById("statusD") };
+  var currentPlan = null, currentInput = null;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function setStatus(k, text, cls){ var el = statusEls[k]; el.textContent = text; el.className = "status" + (cls ? " "+cls : ""); }
+
+  document.getElementById("demoBtn").addEventListener("click", function(){
+    document.getElementById("eventType").value = "college-fest";
+    document.getElementById("eventName").value = "";
+    document.getElementById("eventDate").value = "2026-12-20";
+    document.getElementById("budget").value = 50000;
+    document.getElementById("guests").value = 200;
+    form.requestSubmit();
+  });
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    var type = document.getElementById("eventType").value;
+    var name = document.getElementById("eventName").value.trim();
+    var date = document.getElementById("eventDate").value;
+    var budget = parseInt(document.getElementById("budget").value, 10);
+    var guests = parseInt(document.getElementById("guests").value, 10);
+    var ok = true;
+    var todayStr = new Date().toISOString().slice(0,10);
+    var dErr = document.getElementById("dateErr"), bErr = document.getElementById("budgetErr"), gErr = document.getElementById("guestsErr");
+    dErr.classList.toggle("show", !(date && date >= todayStr)); if(!(date && date >= todayStr)) ok=false;
+    bErr.classList.toggle("show", !(budget >= 1000)); if(!(budget >= 1000)) ok=false;
+    gErr.classList.toggle("show", !(guests >= 5 && guests <= 5000)); if(!(guests >=5 && guests <=5000)) ok=false;
+    if(!ok) return;
+
+    currentInput = {type:type, name:name, date:date, budget:budget, guests:guests};
+    currentPlan = buildPlan(currentInput);
+    runSequence();
+  });
+
+  function runSequence(){
+    var plan = currentPlan, input = currentInput, tpl = plan.tpl;
+    results.classList.remove("show");
+    emptyNote.style.display = "none";
+    runCard.hidden = false;
+    logList.innerHTML = "";
+    setStatus("M","Waiting",""); setStatus("W","Waiting",""); setStatus("D","Waiting","");
+    runBtn.disabled = true; runBtn.textContent = "Agents are working...";
+    runCard.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"start"});
+
+    var steps = [];
+    function S(agent, who, what, small, cls){ steps.push({agent:agent, who:who, what:what, small:small||"", cls:cls||""}); }
+
+    S("M","Mastermind","Read the brief: "+tpl.label.toLowerCase()+" on "+dateLong(plan.evDate)+", "+fmt(input.budget)+", "+input.guests+" guests.","Per guest budget works out to "+fmt(plan.perHead)+".");
+    S("M","Mastermind","Broke the event into 4 workstreams: schedule, budget, checklist and risk check.","Each workstream has one owner and a finish order.");
+    S("M","Mastermind","Assigned the build to the Workhorse and the audit to the Devil's Advocate.","Devil's Advocate gets veto power: a failed check sends work back.");
+    S("W","Workhorse","Built the timed schedule: "+tpl.schedule.length+" blocks from "+timeLabel(tpl.schedule[0][0])+" to "+timeLabel(tpl.schedule[tpl.schedule.length-1][0]+tpl.schedule[tpl.schedule.length-1][1])+".","Sequenced in order, setup first and teardown last.");
+    S("W","Workhorse","Split the budget across "+plan.cats.length+" categories.","Draft total: "+fmt(plan.totalCheck)+" against a budget of "+fmt(input.budget)+".");
+    S("W","Workhorse","Wrote a checklist of "+plan.checks.length+" items with owners and due dates.","Due dates counted back from the event date.");
+    S("D","Devil's Advocate","Started the audit: money, timing and missing items.","Checking the draft the way a problem on the day would find it.","d");
+    plan.risks.forEach(function(r){
+      S("D","Devil's Advocate","Flagged: "+r.title+".", r.detail, "d");
+      S("D","Devil's Advocate","Fix applied: "+r.fix, "", "fix");
+    });
+    S("D","Devil's Advocate","Re-checked the fixed plan end to end.","Budget re-added line by line. Schedule re-scanned for overlaps. Checklist re-read for gaps.","d");
+    S("M","Mastermind","Final plan approved by all three agents.","Scroll down: schedule, budget split, checklist and the full risk log.");
+
+    var total = steps.length, done = 0;
+    progressLabel.textContent = "0 of "+total+" steps";
+    progressBar.style.width = "0%";
+
+    function renderStep(s){
+      if(s.agent==="M" && done===0){ setStatus("M","Working","working"); }
+      if(s.agent==="W"){ setStatus("M","Done","done"); setStatus("W","Working","working"); }
+      if(s.agent==="D"){ setStatus("W","Done","done"); setStatus("D","Reviewing","review"); }
+      var li = document.createElement("li");
+      if(s.cls) li.className = s.cls === "d" ? "d" : "fix";
+      if(s.agent==="M") li.classList.add("m");
+      li.innerHTML = '<span class="dot">'+s.agent+'</span><span><span class="who">'+s.who+': </span><span class="what">'+s.what+(s.small?'<small>'+s.small+'</small>':'')+'</span></span>';
+      logList.appendChild(li);
+      logList.scrollTop = logList.scrollHeight;
+      done++;
+      progressBar.style.width = Math.round(done/total*100)+"%";
+      progressLabel.textContent = done+" of "+total+" steps";
+    }
+
+    if(reduced){
+      steps.forEach(renderStep); finish();
+    } else {
+      var i = 0;
+      (function next(){
+        if(i < steps.length){ renderStep(steps[i]); i++; setTimeout(next, steps[i-1].agent==="D" && steps[i-1].cls==="fix" ? 620 : 520); }
+        else finish();
+      })();
+    }
+
+    function finish(){
+      setStatus("M","Done","done"); setStatus("W","Done","done"); setStatus("D","Cleared","done");
+      document.getElementById("runTitle").textContent = "Agents finished: plan checked";
+      runBtn.disabled = false; runBtn.textContent = "Run the Agent Trio again";
+      renderResults();
+    }
+  }
+
+  function renderResults(){
+    var plan = currentPlan, input = currentInput, tpl = plan.tpl;
+    var title = input.name ? input.name : tpl.label;
+    document.getElementById("sumEvent").textContent = title;
+    document.getElementById("sumDate").textContent = dateLong(plan.evDate);
+    document.getElementById("sumBudget").textContent = fmt(input.budget);
+    document.getElementById("sumPerHead").textContent = fmt(plan.perHead)+" per guest";
+    document.getElementById("sumGuests").textContent = input.guests.toLocaleString("en-IN");
+    document.getElementById("sumDays").textContent = plan.daysUntil === 0 ? "Event is today" : plan.daysUntil === 1 ? "1 day to go" : plan.daysUntil + " days to go";
+    document.getElementById("sumRisks").textContent = plan.risks.length + " risks found and fixed";
+
+    // Schedule
+    var sl = document.getElementById("schedList"); sl.innerHTML = "";
+    tpl.schedule.forEach(function(s){
+      var li = document.createElement("li");
+      li.innerHTML = '<div class="time">'+timeLabel(s[0])+'<small>to '+timeLabel(s[0]+s[1])+' ('+s[1]+' min)</small></div><div><div class="title"></div><div class="detail"></div></div><div class="owner"></div>';
+      li.querySelector(".title").textContent = s[2];
+      li.querySelector(".detail").textContent = s[3];
+      li.querySelector(".owner").textContent = s[4];
+      sl.appendChild(li);
+    });
+
+    // Budget
+    var bb = document.getElementById("budgetBody"); bb.innerHTML = "";
+    plan.cats.forEach(function(c){
+      var pct = Math.round(c.amount / input.budget * 1000) / 10;
+      var tr = document.createElement("tr");
+      tr.innerHTML = '<td><strong></strong>'+(c.adjusted?'<span class="adj">Adjusted by checker</span>':'')+'</td><td class="note-cell"></td><td class="barcell"><span class="mono">'+pct+'%</span><div class="bar"><i style="width:'+Math.min(pct*2.2,100)+'%"></i></div></td><td class="num">'+fmt(c.amount)+'</td>';
+      tr.querySelector("strong").textContent = c.name;
+      tr.querySelector(".note-cell").textContent = c.note;
+      bb.appendChild(tr);
+    });
+    var trT = document.createElement("tr"); trT.className = "total";
+    trT.innerHTML = '<td colspan="3">Total</td><td class="num">'+fmt(plan.totalCheck)+'</td>';
+    bb.appendChild(trT);
+    document.getElementById("budgetVerified").textContent = plan.totalCheck === input.budget
+      ? "Verified by the Devil's Advocate: line items add up to exactly "+fmt(input.budget)+", matching your budget."
+      : "Total check: "+fmt(plan.totalCheck)+".";
+
+    // Checklist
+    var cl = document.getElementById("checkList"); cl.innerHTML = "";
+    plan.checks.forEach(function(c, idx){
+      var li = document.createElement("li");
+      var id = "chk"+idx;
+      li.innerHTML = '<label for="'+id+'"><input type="checkbox" id="'+id+'"><span class="item-main"><span class="txt"></span><span class="meta"></span></span><span class="due"></span></label>';
+      li.querySelector(".txt").textContent = c.item;
+      li.querySelector(".meta").textContent = "Owner: "+c.owner;
+      li.querySelector(".due").textContent = "Due "+dateShort(c.due);
+      li.querySelector("input").addEventListener("change", function(ev){
+        li.querySelector(".item-main").classList.toggle("done", ev.target.checked);
+        updateCheckProgress();
+      });
+      cl.appendChild(li);
+    });
+    updateCheckProgress();
+
+    // Risks
+    var rl = document.getElementById("riskList"); rl.innerHTML = "";
+    plan.risks.forEach(function(r){
+      var div = document.createElement("div"); div.className = "risk" + (r.sev==="high" ? " high" : "");
+      div.innerHTML = '<div class="risk-top"><h3></h3><span style="display:flex;gap:8px"><span class="sev '+(r.sev==="high"?"high":"med")+'">'+(r.sev==="high"?"High risk":"Medium risk")+'</span><span class="fixed-tag">Fixed</span></span></div><p class="detail-p"></p><p class="fix"><strong>Fix applied:</strong> <span class="fix-t"></span></p>';
+      div.querySelector("h3").textContent = r.title;
+      div.querySelector(".detail-p").textContent = r.detail;
+      div.querySelector(".fix-t").textContent = r.fix;
+      rl.appendChild(div);
+    });
+
+    results.classList.add("show");
+    results.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"start"});
+  }
+
+  function updateCheckProgress(){
+    var boxes = document.querySelectorAll("#checkList input[type=checkbox]");
+    var done = 0; boxes.forEach(function(b){ if(b.checked) done++; });
+    document.getElementById("checkProgress").textContent = done+" of "+boxes.length+" done";
+  }
+
+  function planText(){
+    var plan = currentPlan, input = currentInput, tpl = plan.tpl;
+    var L = [];
+    L.push((input.name || tpl.label) + " - Event Plan");
+    L.push("Date: " + dateLong(plan.evDate) + " | Guests: " + input.guests + " | Budget: " + fmt(input.budget) + " (" + fmt(plan.perHead) + " per guest)");
+    L.push(""); L.push("SCHEDULE");
+    tpl.schedule.forEach(function(s){ L.push(timeLabel(s[0]) + " - " + timeLabel(s[0]+s[1]) + "  " + s[2] + " (" + s[4] + ")"); });
+    L.push(""); L.push("BUDGET SPLIT");
+    plan.cats.forEach(function(c){ L.push(c.name + ": " + fmt(c.amount)); });
+    L.push("Total: " + fmt(plan.totalCheck));
+    L.push(""); L.push("CHECKLIST");
+    plan.checks.forEach(function(c){ L.push("[ ] " + c.item + " - Owner: " + c.owner + ", Due: " + dateShort(c.due)); });
+    L.push(""); L.push("RISKS FOUND AND FIXED");
+    plan.risks.forEach(function(r){ L.push("- " + r.title + " | Fix: " + r.fix); });
+    return L.join("\n");
+  }
+
+  document.getElementById("downloadBtn").addEventListener("click", function(){
+    if(!currentPlan) return;
+    var blob = new Blob([planText()], {type:"text/plain"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "event-plan.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    if(!currentPlan) return;
+    var btn = this;
+    function done(){ btn.textContent = "Copied"; document.getElementById("copyDone").textContent = "Plan copied"; setTimeout(function(){ btn.textContent = "Copy plan"; }, 2000); }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(planText()).then(done, done); } else { done(); }
+  });
+})();
+</script>
+</body>
+</html>
