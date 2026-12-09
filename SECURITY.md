@@ -13,10 +13,18 @@ in the browser; closing the page deletes everything.
 - **No code execution from input.** No `eval`, no `Function()`, no
   inline event handlers, no inline scripts. All JavaScript is in
   `planner.js`, `app.js` and `tests/assertions.js`.
-- **No external scripts.** The only external requests are the Google
-  Fonts stylesheets (display fonts, no code). No analytics, no tracking,
-  no third-party SDKs. If the fonts fail to load, the page falls back to
-  system fonts and still works.
+- **No external requests at all.** System fonts only: no Google Fonts,
+  no analytics, no tracking, no third-party SDKs. The page works fully
+  offline. Proved by the static tests and by the browser E2E check,
+  which records every request the page makes.
+- **Content Security Policy.** `index.html` (and `tests/run-tests.html`)
+  carry a CSP meta tag: `default-src 'none'`; scripts and styles from
+  `self` only; no `unsafe-inline`, no `unsafe-eval`. There are no inline
+  scripts and no inline styles anywhere for the policy to need an
+  exception for. A `meta` CSP cannot set `frame-ancestors` (that needs a
+  real header, which a static file host does not give us), so framing
+  protection is the one thing the meta tag cannot do; the page itself
+  holds no sensitive data and takes no action on load.
 - **Validated input, before any plan is built.** Budget and guests must
   be whole numbers in range (budget Rs. 1,000–1,00,00,000, guests
   5–5,000); the date must be a real date, today or later; the event
@@ -33,13 +41,16 @@ in the browser; closing the page deletes everything.
 
 ## What is not covered (honest limits)
 
-- The Google Fonts stylesheet is an external request; a fully offline
-  build would self-host the fonts. That is a deliberate trade-off for
-  the current design, not an oversight.
-- There is no Content Security Policy header: the page is a static file
-  served as-is, and a `meta` CSP could clash with the hosting wrapper.
-  The no-inline-script and textContent-only rules above are what do the
-  actual work here.
+- There is no Content Security Policy *header*: the page is a static
+  file served as-is, so the policy is a `meta` tag instead. A meta CSP
+  cannot set `frame-ancestors`, so clickjacking protection depends on
+  the host. The no-inline-script, no-`unsafe-eval` and textContent-only
+  rules above are what do the actual work here.
+- The strict CSP has one practical side effect: browser automation
+  that injects its own scripts into the page (Playwright's polling
+  helpers) is blocked by design, so the E2E check runs its browser
+  context with `bypassCSP: true`. That bypass is for the test harness
+  only; real users and the app itself are unaffected.
 - The plan is deterministic, not personalised: two people entering the
   same four details get the same plan. That is by design — the value is
   the checked structure, not a unique answer.
