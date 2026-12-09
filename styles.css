@@ -153,3 +153,56 @@
   .btn-outline{background:transparent;color:var(--ink);border-color:var(--ink)}
   footer{margin-top:30px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* ---- v3 additions: accessibility, problem statement, live tests ---- */
+  /* Skip link: hidden until keyboard focus lands on it. */
+  .skip-link{position:absolute;left:16px;top:-60px;z-index:10;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:700;text-decoration:none}
+  .skip-link:focus{top:12px;outline:3px solid var(--teal);outline-offset:2px}
+  /* Visible keyboard focus on everything interactive, in both themes. */
+  :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-color:var(--teal)}
+  .checks input[type="checkbox"]:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);outline-color:var(--red)}
+  /* Problem statement box, under the header. */
+  .ps-box{padding:20px 22px;margin-bottom:22px}
+  .ps-box h2{font-size:1.3rem;margin-bottom:8px}
+  .ps-box p{margin:0 0 10px;color:var(--ink)}
+  .map-list{margin:0;padding-left:20px;color:var(--ink)}
+  .map-list li{margin:4px 0}
+  .map-list li::marker{color:var(--teal)}
+  /* Agent badges on result sections: which agent did this part. */
+  .agent-badge{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--line);margin-bottom:8px}
+  .agent-badge.m{color:var(--teal-dark);background:var(--teal-soft);border-color:var(--teal)}
+  .agent-badge.w{color:#3E6B8C;background:var(--surface2)}
+  .agent-badge.d{color:var(--amber);background:var(--amber-soft);border-color:var(--amber-line)}
+  @media (prefers-color-scheme: dark){.agent-badge.w{color:#7FA8C9}}
+  /* Mastermind steps list. */
+  .steps{list-style:none;margin:0;padding:0}
+  .steps li{display:grid;grid-template-columns:36px 1fr auto;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start}
+  .steps li:last-child{border-bottom:none}
+  .steps .n{width:30px;height:30px;display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-size:.82rem;font-weight:600;border:1.5px solid var(--teal);color:var(--teal-dark);background:var(--teal-soft)}
+  .steps .st{font-weight:700;font-size:.97rem}
+  .steps .sd{color:var(--muted);font-size:.88rem}
+  .steps .so{font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--teal-dark);white-space:nowrap;padding-top:4px}
+  @media (max-width:560px){.steps li{grid-template-columns:36px 1fr}.steps .so{grid-column:2}}
+  .table-wrap{overflow-x:auto}
+  /* Per-line money moves under "What the checker changed". */
+  .change-lines{list-style:none;margin:12px 0 0;padding:0}
+  .change-lines li{font-family:"IBM Plex Mono",monospace;font-size:.85rem;padding:8px 0;border-top:1px solid var(--line)}
+  /* Live test runner section. */
+  .test-card{margin-bottom:0}
+  .test-intro{color:var(--muted);margin:0 0 12px}
+  .test-summary{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:1rem;margin:0 0 12px}
+  .test-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .test-list{list-style:none;margin:0;padding:0;columns:2;column-gap:28px}
+  @media (max-width:800px){.test-list{columns:1}}
+  .test-list li{font-size:.85rem;padding:3px 0;break-inside:avoid}
+  .test-list li.pass{color:var(--green)}
+  .test-list li.fail{color:var(--red);font-weight:700}
+  @media (prefers-reduced-motion: reduce){.test-list li{animation:none}}
+  /* Windows High Contrast mode: keep borders and focus visible. */
+  @media (forced-colors: active){
+    .btn-primary,.btn-dark{forced-color-adjust:none}
+    .card,.agent,.risk{border:1px solid ButtonText}
+    :focus-visible{outline:3px solid Highlight}
+  }
