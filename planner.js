@@ -1,7 +1,10 @@
-/* Agent Trio planner: pure logic, no DOM, no network.
+/* Agent Trio planner v3: pure logic, no DOM, no network.
    Same file runs in the browser (window.Planner) and in Node tests
-   (module.exports). Every function below is covered by tests in tests/.
-   Plain words: Mastermind plans, Workhorse builds, Devil's Advocate checks. */
+   (module.exports). Every exported function below has a JSDoc-style
+   comment and is covered by tests in tests/ (see TESTING.md).
+   Plain words: Mastermind plans, Workhorse builds, Devil's Advocate checks.
+   The demo case (college fest, 2026-12-20, Rs. 50,000, 200 guests) is
+   pinned by tests: budget lines 9000, 8000, 16500, 7000, 1500, 3000, 5000. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.Planner = factory();
@@ -307,26 +310,68 @@
     }
   };
 
+  /** All 8 event type keys, in the order shown in the form. */
+  var EVENT_TYPES = Object.keys(TEMPLATES);
+
   /* ---------- Small helpers ---------- */
+  /**
+   * Pad a number to two digits.
+   * @param {number} n - The number to pad.
+   * @returns {string} Two-digit string, e.g. 5 -> "05".
+   */
   function pad(n) { return (n < 10 ? "0" : "") + n; }
+  /**
+   * Turn minutes since midnight into 24-hour clock text.
+   * @param {number} m - Minutes since midnight (0-1439).
+   * @returns {string} Time like "09:00" or "18:00".
+   */
   function minsToTime(m) { return pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60); }
+  /**
+   * Turn minutes since midnight into 12-hour clock text.
+   * @param {number} m - Minutes since midnight (0-1439).
+   * @returns {string} Time like "9:00 AM" or "6:00 PM".
+   */
   function timeLabel(m) {
     var h = Math.floor(m / 60) % 24, mm = m % 60, ap = h >= 12 ? "PM" : "AM";
     var h12 = h % 12 === 0 ? 12 : h % 12;
     return h12 + ":" + pad(mm) + " " + ap;
   }
+  /**
+   * Format a whole number of rupees in Indian style.
+   * @param {number} n - Amount in rupees.
+   * @returns {string} Text like "Rs. 50,000" (via Intl, en-IN, INR).
+   */
   function fmtINR(n) {
     return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
   }
-  /* Escape text before it is ever put into HTML. The app uses
-     textContent for user text, this is a second layer of defence. */
+  /**
+   * Escape text before it is ever put into HTML. The app uses
+   * textContent for user text; this is a second layer of defence.
+   * Null and undefined become an empty string, never "null".
+   * @param {*} s - Any value; only its text is kept.
+   * @returns {string} Text with & < > " ' replaced by entities.
+   */
   function escapeHtml(s) {
+    if (s === null || s === undefined) return "";
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
+  /**
+   * Check a value is a whole number (no fractions, no NaN, no Infinity).
+   * Strings such as "50000" do not count: the form must pass numbers.
+   * @param {*} v - Value to check.
+   * @returns {boolean} True only for finite integers.
+   */
   function isInt(v) { return typeof v === "number" && isFinite(v) && Math.floor(v) === v; }
 
   /* ---------- Validation: the same rules the form uses ---------- */
+  /**
+   * Check one event brief and list every problem with it.
+   * @param {Object} input - { type, name, date, budget, guests }.
+   * @param {Date|string} [today] - "Today" for date checks; tests pass a
+   *   fixed date so results never depend on the machine clock.
+   * @returns {string[]} Plain-language errors; empty means the input is valid.
+   */
   function validateInput(input, today) {
     var errors = [];
     if (!input || typeof input !== "object") return ["Input is missing."];
@@ -359,6 +404,15 @@
      Every category except the last is rounded to the nearest rupee.
      The last category takes the exact remainder, so the total always
      equals the entered budget, even for Rs. 1,000. */
+  /**
+   * Split a budget by a template's percentage shares, exactly.
+   * Every category except the last is rounded to the nearest rupee;
+   * the last takes the exact remainder, so the total always equals
+   * the entered budget, even for odd amounts like Rs. 33,333.
+   * @param {Object} template - One entry from TEMPLATES.
+   * @param {number} budget - Total budget in whole rupees.
+   * @returns {Object[]} Categories { name, note, pct, amount, adjusted }.
+   */
   function splitBudget(template, budget) {
     var cats = template.budget.map(function (b) {
       return { name: b[0], note: b[1], pct: b[2], amount: 0, adjusted: false };
@@ -370,14 +424,31 @@
     });
     return cats;
   }
+  /**
+   * Add up a budget split.
+   * @param {Object[]} cats - Categories from splitBudget.
+   * @returns {number} Sum of all amounts.
+   */
   function budgetTotal(cats) {
     return cats.reduce(function (s, c) { return s + c.amount; }, 0);
   }
+  /**
+   * Re-add a budget split and check it against the entered budget.
+   * The Devil's Advocate runs this after every fix, before delivery.
+   * @param {Object[]} cats - Categories from splitBudget (after fixes).
+   * @param {number} budget - The budget the user entered.
+   * @returns {boolean} True only if the total matches exactly and no line is negative.
+   */
   function verifyBudget(cats, budget) {
     return budgetTotal(cats) === budget && cats.every(function (c) { return c.amount >= 0; });
   }
 
   /* ---------- Schedule check: chronological, no overlaps ---------- */
+  /**
+   * Check a schedule for overlaps, zero-length blocks and bad order.
+   * @param {Array[]} schedule - Blocks [start minute, length, title, detail, owner].
+   * @returns {{ok: boolean, problems: string[]}} ok is true only with no problems.
+   */
   function verifySchedule(schedule) {
     var problems = [];
     for (var i = 0; i < schedule.length; i++) {
@@ -395,14 +466,36 @@
      Workhorse: builds schedule, budget split and checklist.
      Devil's Advocate: checks the draft, records each risk with a
      before and after value, applies the fix, then re-checks. */
+  /**
+   * Mastermind (Agent 1) plan: six titled steps, in order, each with
+   * its owner and detail. The app shows these as the agent log.
+   * @param {Object} input - The validated event brief.
+   * @param {Object} plan - The plan being built (label, date, per-head cost).
+   * @returns {Object[]} Steps { n, agent, title, detail, owner }.
+   */
   function mastermindSteps(input, plan) {
     return [
-      { agent: "Mastermind", title: "Read the brief", detail: plan.template.label + " on " + plan.dateLong + ", " + fmtINR(input.budget) + ", " + input.guests + " guests. Per guest budget is " + fmtINR(plan.perHead) + "." },
-      { agent: "Mastermind", title: "Broke the event into 4 workstreams", detail: "Schedule, budget, checklist and risk check. Each workstream has one owner and a finish order." },
-      { agent: "Mastermind", title: "Assigned the build and the audit", detail: "Workhorse builds the plan. Devil's Advocate audits it and can send work back. No plan ships until the audit passes." }
+      { n: 1, agent: "Mastermind", owner: "Mastermind", title: "Read the brief", detail: plan.template.label + " on " + plan.dateLong + ", " + fmtINR(input.budget) + ", " + input.guests + " guests. Per guest budget is " + fmtINR(plan.perHead) + "." },
+      { n: 2, agent: "Mastermind", owner: "Mastermind", title: "Split into 4 workstreams", detail: "Schedule, budget, checklist and risk check. Each workstream has one owner and a finish order." },
+      { n: 3, agent: "Mastermind", owner: "Mastermind", title: "Sequence the day", detail: "Setup first, teardown last, with a buffer before the closing segment so one delay does not cascade." },
+      { n: 4, agent: "Mastermind", owner: "Mastermind", title: "Cost every category", detail: "Every rupee assigned to a named category, and the split must add up exactly to " + fmtINR(input.budget) + "." },
+      { n: 5, agent: "Mastermind", owner: "Mastermind", title: "Assign owners and due dates", detail: "Every checklist item gets a named owner and a due date counted back from the event date." },
+      { n: 6, agent: "Mastermind", owner: "Mastermind", title: "Assign the build and the audit", detail: "Workhorse builds the plan. Devil's Advocate audits it and can send work back. No plan ships until the audit passes." }
     ];
   }
 
+  /**
+   * Build a full checked plan: the three agents in order.
+   * Mastermind writes the steps, Workhorse builds the draft (schedule,
+   * budget split, checklist), Devil's Advocate finds risks, fixes each
+   * one, records every money move with before/after values, then
+   * re-checks budget and schedule before the plan is returned.
+   * @param {Object} input - Validated brief { type, name, date, budget, guests }.
+   * @param {Date|string} [today] - "Today"; tests pass a fixed date.
+   * @returns {Object} Plan with template, cats, draftCats, changes, fixes,
+   *   risks, checks, schedule, perHead, daysUntil, budgetOk, scheduleOk.
+   * @throws {Error} If the input fails validateInput.
+   */
   function buildPlan(input, today) {
     var errors = validateInput(input, today);
     if (errors.length) throw new Error("Invalid input: " + errors.join(" "));
@@ -420,7 +513,7 @@
     });
 
     /* Devil's Advocate: find risks, fix each one, record before/after. */
-    var risks = [], fixes = [];
+    var risks = [], fixes = [], changes = [];
     function foodIndex(list) {
       for (var i = 0; i < list.length; i++) if (/food|catering/i.test(list[i].name)) return i;
       return -1;
@@ -437,6 +530,8 @@
         cats[fi].amount += shift; cats[fi].adjusted = true;
         cats[di].amount -= shift; cats[di].adjusted = true;
         fixes.push({ title: "Moved money from decor to food", before: "Food " + fmtINR(beforeFood) + ", decor " + fmtINR(beforeDecor), after: "Food " + fmtINR(cats[fi].amount) + ", decor " + fmtINR(cats[di].amount) });
+        changes.push({ category: cats[fi].name, before: beforeFood, after: cats[fi].amount, delta: shift, reason: "Per guest budget is low, so food was underfunded in the draft." });
+        changes.push({ category: cats[di].name, before: beforeDecor, after: cats[di].amount, delta: -shift, reason: "Decor trimmed to its floor so food could be funded first." });
       }
       risks.push({ sev: "high", title: "Budget is tight for " + input.guests + " guests",
         detail: "At " + fmtINR(perHead) + " per guest, the first draft left food underfunded. Events of this size usually overspend on food first.",
@@ -486,7 +581,8 @@
     var plan = {
       template: tpl, perHead: perHead, daysUntil: daysUntil, evDate: evDate,
       dateLong: evDate.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
-      draftCats: draftCats, cats: cats, risks: risks, fixes: fixes,
+      draftCats: draftCats, cats: cats, risks: risks, fixes: fixes, changes: changes,
+      draftTotal: budgetTotal(draftCats),
       checks: checks, schedule: tpl.schedule,
       totalCheck: budgetTotal(cats),
       budgetOk: verifyBudget(cats, input.budget),
@@ -496,14 +592,32 @@
     return plan;
   }
 
+  /**
+   * Today's date as "YYYY-MM-DD" in local time, for date checks.
+   * @param {Date|string} [now] - Date to read; defaults to right now.
+   * @returns {string} Date like "2026-12-09".
+   */
+  function todayString(now) {
+    var d = now ? new Date(now) : new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  /**
+   * Short date for checklist due dates.
+   * @param {Date} d - Date to format.
+   * @returns {string} Date like "19 Dec".
+   */
   function dateShort(d) { return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
 
   return {
-    TEMPLATES: TEMPLATES, MIN_BUDGET: MIN_BUDGET, MAX_BUDGET: MAX_BUDGET,
+    TEMPLATES: TEMPLATES, EVENT_TYPES: EVENT_TYPES,
+    MIN_BUDGET: MIN_BUDGET, MAX_BUDGET: MAX_BUDGET,
     MIN_GUESTS: MIN_GUESTS, MAX_GUESTS: MAX_GUESTS,
     validateInput: validateInput, splitBudget: splitBudget, budgetTotal: budgetTotal,
+    sumCats: budgetTotal, isWholeNumber: isInt,
     verifyBudget: verifyBudget, verifySchedule: verifySchedule,
     buildPlan: buildPlan, mastermindSteps: mastermindSteps,
-    escapeHtml: escapeHtml, fmtINR: fmtINR, timeLabel: timeLabel, minsToTime: minsToTime, dateShort: dateShort
+    escapeHtml: escapeHtml, fmtINR: fmtINR, timeLabel: timeLabel, minsToTime: minsToTime,
+    dateShort: dateShort, todayString: todayString
   };
 }));
