@@ -1,8 +1,10 @@
-/* Agent Trio app v3: the page layer. All planning logic lives in planner.js
+/* Agent Trio app v4: the page layer. All planning logic lives in planner.js
    and is tested there. This file only reads the form, runs the agents
    in order, shows the plan, and runs the same test suite live in the
    page. User text is set with textContent only, never innerHTML, so a
-   typed event name cannot run as code. No eval, no external scripts. */
+   typed event name cannot run as code. No eval, no external scripts.
+   Plans download as .txt or .md; both are built from the same plan
+   object the page shows. */
 (function () {
   "use strict";
   var P = window.Planner;
@@ -27,13 +29,19 @@
   function showErr(id, show) { document.getElementById(id).classList.toggle("show", show); }
   function setInvalid(id, bad) { document.getElementById(id).setAttribute("aria-invalid", bad ? "true" : "false"); }
 
-  document.getElementById("demoBtn").addEventListener("click", function () {
-    document.getElementById("eventType").value = "college-fest";
-    document.getElementById("eventName").value = "";
-    document.getElementById("eventDate").value = "2026-12-20";
-    document.getElementById("budget").value = 50000;
-    document.getElementById("guests").value = 200;
+  function fillDemo(demo) {
+    document.getElementById("eventType").value = demo.type;
+    document.getElementById("eventName").value = demo.name;
+    document.getElementById("eventDate").value = demo.date;
+    document.getElementById("budget").value = demo.budget;
+    document.getElementById("guests").value = demo.guests;
     form.requestSubmit();
+  }
+  document.getElementById("demoBtn").addEventListener("click", function () {
+    fillDemo(P.DEMOS.fest);
+  });
+  document.getElementById("demo2Btn").addEventListener("click", function () {
+    fillDemo(P.DEMOS.wedding);
   });
 
   form.addEventListener("submit", function (e) {
@@ -270,7 +278,7 @@
     var L = [];
     L.push((input.name || tpl.label) + " - Event Plan");
     L.push("Date: " + plan.dateLong + " | Guests: " + input.guests + " | Budget: " + P.fmtINR(input.budget) + " (" + P.fmtINR(plan.perHead) + " per guest)");
-    L.push("Problem statement: The Agent Trio (AI Event Planner). Three agents plan an event as a team.");
+    L.push("Problem statement: The Agent Trio (AI Event Planner). The user enters the event type, date, budget and number of guests. Three agents, Mastermind, Workhorse and Devil's Advocate, work as a team to create a schedule, a budget split and a checklist. The goal is a plan that is practical, checked and ready to use.");
     L.push("");
     L.push("HOW THE TRIO WORKED");
     L.push("Mastermind: broke the event into schedule, budget, checklist and risk check, and assigned each one.");
@@ -309,8 +317,66 @@
   }
   function planText() { return planTextFor(currentPlan, currentInput, currentLog); }
 
-  function downloadText(text, filename) {
-    var blob = new Blob([text], { type: "text/plain" });
+  /* Markdown version of the same plan, for notes apps and GitHub. */
+  function planMarkdownFor(plan, input, logLines) {
+    var tpl = plan.template;
+    var L = [];
+    L.push("# " + (input.name || tpl.label) + " - Event Plan");
+    L.push("");
+    L.push("**Date:** " + plan.dateLong + " | **Guests:** " + input.guests + " | **Budget:** " + P.fmtINR(input.budget) + " (" + P.fmtINR(plan.perHead) + " per guest)");
+    L.push("");
+    L.push("Problem statement: The Agent Trio (AI Event Planner). The user enters the event type, date, budget and number of guests. Three agents, Mastermind, Workhorse and Devil's Advocate, work as a team to create a schedule, a budget split and a checklist. The goal is a plan that is practical, checked and ready to use.");
+    L.push("");
+    L.push("## How the trio worked");
+    L.push("");
+    L.push("- **Mastermind:** broke the event into schedule, budget, checklist and risk check, and assigned each one.");
+    L.push("- **Workhorse:** built the schedule, budget split and checklist below.");
+    L.push("- **Devil's Advocate:** found " + plan.risks.length + " risks and fixed every one before delivery.");
+    plan.fixes.forEach(function (f) { L.push("  - Fix: " + f.title + " - before: " + f.before + " - after: " + f.after); });
+    if (plan.changes) plan.changes.forEach(function (c) {
+      L.push("  - Change: " + c.category + " " + P.fmtINR(c.before) + " to " + P.fmtINR(c.after) + " (" + (c.delta > 0 ? "+" : "") + P.fmtINR(c.delta) + ") - " + c.reason);
+    });
+    L.push("");
+    L.push("## Agent log");
+    L.push("");
+    if (logLines && logLines.length) {
+      logLines.forEach(function (s) { L.push("- **" + s.who + ":** " + s.what + (s.small ? " " + s.small : "")); });
+    } else {
+      plan.steps.forEach(function (s) { L.push("- **Mastermind:** " + s.title + ". " + s.detail); });
+      plan.risks.forEach(function (r) { L.push("- **Devil's Advocate:** Flagged: " + r.title + ". Fix applied: " + r.fix); });
+      L.push("- **Mastermind:** Final plan approved by all three agents.");
+    }
+    L.push("");
+    L.push("## Schedule");
+    L.push("");
+    L.push("| Time | Item | Owner |");
+    L.push("| --- | --- | --- |");
+    tpl.schedule.forEach(function (s) { L.push("| " + P.timeLabel(s[0]) + " - " + P.timeLabel(s[0] + s[1]) + " | " + s[2] + " | " + s[4] + " |"); });
+    L.push("");
+    L.push("## Budget split");
+    L.push("");
+    L.push("| Category | Amount |");
+    L.push("| --- | ---: |");
+    plan.cats.forEach(function (c) { L.push("| " + c.name + " | " + P.fmtINR(c.amount) + " |"); });
+    L.push("| **Total** | **" + P.fmtINR(plan.totalCheck) + "** |");
+    L.push("");
+    L.push("## Checklist");
+    L.push("");
+    plan.checks.forEach(function (c) { L.push("- [ ] " + c.item + " - Owner: " + c.owner + " - Due " + P.dateShort(c.due)); });
+    L.push("");
+    L.push("## Risks found and fixed");
+    L.push("");
+    plan.risks.forEach(function (r) { L.push("- **" + r.title + "** - Fix: " + r.fix); });
+    L.push("");
+    L.push("## Tests");
+    L.push("");
+    L.push(lastTestSummary + " Run them in the app with the Run tests button, or with npm test in the repo.");
+    return L.join("\n");
+  }
+  function planMarkdown() { return planMarkdownFor(currentPlan, currentInput, currentLog); }
+
+  function downloadText(text, filename, type) {
+    var blob = new Blob([text], { type: type || "text/plain" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = filename;
@@ -320,6 +386,9 @@
 
   document.getElementById("downloadBtn").addEventListener("click", function () {
     downloadText(planText(), "agent-trio-event-plan.txt");
+  });
+  document.getElementById("downloadMdBtn").addEventListener("click", function () {
+    downloadText(planMarkdown(), "agent-trio-event-plan.md", "text/markdown");
   });
   document.getElementById("copyBtn").addEventListener("click", function () {
     var done = document.getElementById("copyDone");
