@@ -1,10 +1,13 @@
-/* Agent Trio planner v3: pure logic, no DOM, no network.
+/* Agent Trio planner v4: pure logic, no DOM, no network.
    Same file runs in the browser (window.Planner) and in Node tests
    (module.exports). Every exported function below has a JSDoc-style
    comment and is covered by tests in tests/ (see TESTING.md).
    Plain words: Mastermind plans, Workhorse builds, Devil's Advocate checks.
-   The demo case (college fest, 2026-12-20, Rs. 50,000, 200 guests) is
-   pinned by tests: budget lines 9000, 8000, 16500, 7000, 1500, 3000, 5000. */
+   The two pinned demos are in DEMOS below and are checked by tests:
+   college fest, 2026-12-20, Rs. 50,000, 200 guests, budget lines
+   9000, 8000, 16500, 7000, 1500, 3000, 5000; and wedding, 2027-01-15,
+   Rs. 2,00,000, 300 guests, budget lines 48000, 64000, 28000, 20000,
+   12000, 12000, 16000. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.Planner = factory();
@@ -313,6 +316,18 @@
   /** All 8 event type keys, in the order shown in the form. */
   var EVENT_TYPES = Object.keys(TEMPLATES);
 
+  /**
+   * The two pinned demo briefs, shared by the app (one-click demo
+   * buttons), the sample download and the tests, so they can never drift
+   * apart. Both are verified by tests: exact budget sums and no
+   * schedule overlaps. Fixed "today" for the tests is 2026-12-09, so
+   * the wedding is 37 days out and the fest is 11 days out.
+   */
+  var DEMOS = {
+    fest: { type: "college-fest", name: "", date: "2026-12-20", budget: 50000, guests: 200 },
+    wedding: { type: "wedding", name: "", date: "2027-01-15", budget: 200000, guests: 300 }
+  };
+
   /* ---------- Small helpers ---------- */
   /**
    * Pad a number to two digits.
@@ -610,7 +625,7 @@
   function dateShort(d) { return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
 
   return {
-    TEMPLATES: TEMPLATES, EVENT_TYPES: EVENT_TYPES,
+    TEMPLATES: TEMPLATES, EVENT_TYPES: EVENT_TYPES, DEMOS: DEMOS,
     MIN_BUDGET: MIN_BUDGET, MAX_BUDGET: MAX_BUDGET,
     MIN_GUESTS: MIN_GUESTS, MAX_GUESTS: MAX_GUESTS,
     validateInput: validateInput, splitBudget: splitBudget, budgetTotal: budgetTotal,
