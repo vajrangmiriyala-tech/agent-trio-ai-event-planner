@@ -8,7 +8,7 @@
 </head>
 <body>
 <h1>Agent Trio tests</h1>
-<p>Same checks as <code>npm test</code>, run in the browser. Open this file next to planner.js.</p>
+<p>Same 66 checks as <code>npm test</code> and as the live test runner inside the app, run in the browser. Open this file next to planner.js.</p>
 <p id="summary">Running…</p>
 <ul id="results"></ul>
 <script src="../planner.js"></script>
@@ -24,6 +24,7 @@
   var checks = TrioAssertions.run(Planner, assert);
   var passed = checks.filter(function (c) { return c.pass; }).length;
   document.getElementById("summary").textContent = passed + " of " + checks.length + " tests passed.";
+  document.getElementById("summary").setAttribute("role", "status");
   var ul = document.getElementById("results");
   checks.forEach(function (c) {
     var li = document.createElement("li");
