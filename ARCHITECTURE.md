@@ -27,11 +27,19 @@ Devil's Advocate audits last. No plan is shown until the audit passes
 - `app.js` — the page layer only: reads the form, runs the agents in
   order, renders the plan, runs the live tests. User text is set with
   `textContent` only.
-- `tests/assertions.js` — the 66 checks, once, shared by Node
+- `tests/assertions.js` — the 71 checks, once, shared by Node
   (`tests/planner.test.js`), the browser test page
   (`tests/run-tests.html`) and the live runner inside the app.
 - `tests/planner.test.js` — Node runner (`npm test`, built-in `node:test`).
-- `tests/run-tests.html` — the same checks in a browser.
+- `tests/static.test.js` — 8 Node-only static checks on the shipped
+  files (zero external requests, CSP, zero inline scripts).
+- `tests/e2e.js` — browser end-to-end check (`npm run e2e`): headless
+  Chromium loads the real page and proves it renders and works.
+- `tests/run-tests.html` — the same checks in a browser. No inline
+  script or style; the runner is `tests/run-tests.js`.
+- `planner.js` also exports `DEMOS`: the two pinned demo briefs
+  (college fest and wedding), shared by the app's demo buttons, the
+  sample download and the tests, so they can never drift apart.
 - `ARCHITECTURE.md` — this file. `TESTING.md` — how to run the tests.
   `SECURITY.md` — what is protected and how.
 
