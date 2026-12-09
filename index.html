@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="description" content="Agent Trio AI Event Planner: three agents plan your event as a team — Mastermind plans, Workhorse builds, Devil's Advocate checks and fixes." />
 <link rel="icon" href="data:," />
 <title>Agent Trio AI Event Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
+<body>
+<a class="skip-link" href="#main">Skip to the main content</a>
 <div class="wrap">
 
   <header class="top">
@@ -23,6 +26,18 @@
       <div class="event-tag">PromptWars x Syntax Squad</div>
     </div>
   </header>
+
+  <main id="main">
+  <section class="card ps-box" aria-labelledby="psH">
+    <h2 id="psH">Problem statement</h2>
+    <p><strong>The Agent Trio (AI Event Planner).</strong> Build an app where three AI agents work as a team to plan an event: given the event type, date, budget and number of guests, the agents must produce a schedule, a budget split and a checklist — and the plan must be checked for mistakes before it is shown. That is exactly what this page does.</p>
+    <ul class="map-list">
+      <li><strong>Three agents as a team</strong> — Mastermind plans, Workhorse builds, Devil's Advocate checks. See the three agent cards and the agent log below.</li>
+      <li><strong>Schedule, budget, checklist</strong> — every plan has all three, with owners and due dates. See the results sections.</li>
+      <li><strong>Checked before delivery</strong> — the Devil's Advocate finds risks, fixes them, and shows before and after values. See “What the checker changed”.</li>
+      <li><strong>Proven, not claimed</strong> — 66 automated tests run live on this page (see “Tests, run live in this page”) and with <span class="mono">npm test</span> in the repo.</li>
+    </ul>
+  </section>
 
   <div class="layout">
     <!-- FORM -->
@@ -46,17 +61,17 @@
       <input id="eventName" type="text" placeholder="e.g. Aarohan 2026" maxlength="60" />
 
       <label for="eventDate">Event date</label>
-      <input id="eventDate" type="date" value="2026-12-20" required />
-      <div class="field-err" id="dateErr">Please pick a date that is today or later.</div>
+      <input id="eventDate" type="date" value="2026-12-20" required aria-describedby="dateErr" />
+      <div class="field-err" id="dateErr" role="alert">Please pick a date that is today or later.</div>
 
       <label for="budget">Total budget (INR)</label>
-      <input id="budget" type="number" inputmode="numeric" min="1000" step="100" value="50000" required />
-      <div class="hint">The final split will add up to this exact amount.</div>
-      <div class="field-err" id="budgetErr">Enter a budget of at least Rs. 1,000.</div>
+      <input id="budget" type="number" inputmode="numeric" min="1000" step="1" value="50000" required aria-describedby="budgetHint budgetErr" />
+      <div class="hint" id="budgetHint">Whole rupees only, Rs. 1,000 or more. The final split will add up to this exact amount.</div>
+      <div class="field-err" id="budgetErr" role="alert">Enter a budget of at least Rs. 1,000.</div>
 
       <label for="guests">Number of guests</label>
-      <input id="guests" type="number" inputmode="numeric" min="5" max="5000" step="1" value="200" required />
-      <div class="field-err" id="guestsErr">Enter between 5 and 5,000 guests.</div>
+      <input id="guests" type="number" inputmode="numeric" min="5" max="5000" step="1" value="200" required aria-describedby="guestsErr" />
+      <div class="field-err" id="guestsErr" role="alert">Enter between 5 and 5,000 guests.</div>
 
       <button class="btn btn-primary" type="submit" id="runBtn">Run the Agent Trio</button>
       <button class="btn btn-ghost" type="button" id="demoBtn">Fill the demo example</button>
@@ -68,17 +83,17 @@
       <div class="agents" aria-label="The three agents">
         <div class="card agent a1">
           <div class="agent-head"><div class="agent-initial">M</div><span class="status" id="statusM">Waiting</span></div>
-          <h3>Mastermind</h3><p class="role">Planner</p>
+          <h3>Mastermind</h3><p class="role">Planner — Agent 1</p>
           <p class="desc">Reads your event, breaks it into clear steps and assigns every step an owner and an order.</p>
         </div>
         <div class="card agent a2">
           <div class="agent-head"><div class="agent-initial">W</div><span class="status" id="statusW">Waiting</span></div>
-          <h3>Workhorse</h3><p class="role">Builder</p>
+          <h3>Workhorse</h3><p class="role">Builder — Agent 2</p>
           <p class="desc">Does the heavy lifting: builds the timed schedule, splits the budget and writes the checklist.</p>
         </div>
         <div class="card agent a3">
           <div class="agent-head"><div class="agent-initial">D</div><span class="status" id="statusD">Waiting</span></div>
-          <h3>Devil's Advocate</h3><p class="role">Checker</p>
+          <h3>Devil's Advocate</h3><p class="role">Checker — Agent 3</p>
           <p class="desc">Argues with the plan. Flags overspend, clashes and forgotten items, then sends it back to be fixed.</p>
         </div>
       </div>
@@ -88,8 +103,8 @@
           <h2 id="runTitle">Agents at work</h2>
           <span class="progress-label" id="progressLabel">0 of 0 steps</span>
         </div>
-        <div class="progress" role="progressbar" aria-label="Planning progress"><div class="progress-bar" id="progressBar"></div></div>
-        <ul class="log" id="logList" aria-live="polite"></ul>
+        <div class="progress" id="progressWrap" role="progressbar" aria-label="Planning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 of 0 steps done"><div class="progress-bar" id="progressBar"></div></div>
+        <ul class="log" id="logList" role="log" aria-live="polite" aria-label="Agent log"></ul>
       </div>
 
       <div class="empty-note" id="emptyNote">
@@ -106,39 +121,51 @@
           <div class="card stat"><div class="k">Plan status</div><div class="v" style="color:var(--green)">Checked</div><div class="s" id="sumRisks">-</div></div>
         </div>
 
+        <section class="card section" aria-labelledby="stepsH">
+          <span class="agent-badge m">Agent 1 — Mastermind</span>
+          <div class="section-head"><h2 id="stepsH">Mastermind steps</h2><span class="note">How the planner broke this event down, in order</span></div>
+          <ol class="steps" id="stepsList"></ol>
+        </section>
+
         <section class="card section" aria-labelledby="schedH">
+          <span class="agent-badge w">Agent 2 — Workhorse</span>
           <div class="section-head"><h2 id="schedH">Schedule for the day</h2><span class="note">Checked: no overlapping items, buffers included</span></div>
           <ol class="sched" id="schedList"></ol>
         </section>
 
         <section class="card section" aria-labelledby="budgetH">
+          <span class="agent-badge w">Agent 2 — Workhorse</span>
           <div class="section-head"><h2 id="budgetH">Budget split</h2><span class="note">Every rupee accounted for</span></div>
-          <div style="overflow-x:auto">
+          <div class="table-wrap">
           <table>
-            <thead><tr><th>Category</th><th>What it covers</th><th class="barcell">Share</th><th class="num">Amount</th></tr></thead>
+            <caption class="sr-only">Budget split by category, with the amount for each category</caption>
+            <thead><tr><th scope="col">Category</th><th scope="col">What it covers</th><th scope="col" class="barcell">Share</th><th scope="col" class="num">Amount</th></tr></thead>
             <tbody id="budgetBody"></tbody>
           </table>
           </div>
           <p class="verified" id="budgetVerified"></p>
         </section>
 
-
         <section class="card section" aria-labelledby="fixH">
+          <span class="agent-badge d">Agent 3 — Devil's Advocate</span>
           <div class="section-head"><h2 id="fixH">What the checker changed</h2><span class="note">Before and after, from the Devil's Advocate</span></div>
           <div id="fixList"></div>
         </section>
+
         <section class="card section" aria-labelledby="checkH">
+          <span class="agent-badge w">Agent 2 — Workhorse</span>
           <div class="section-head"><h2 id="checkH">Checklist</h2><span class="check-progress" id="checkProgress"></span></div>
           <ul class="checks" id="checkList"></ul>
         </section>
 
         <section class="card section" aria-labelledby="riskH">
+          <span class="agent-badge d">Agent 3 — Devil's Advocate</span>
           <div class="section-head"><h2 id="riskH">Risks found and fixed</h2><span class="note">Raised by the Devil's Advocate, closed before delivery</span></div>
           <div id="riskList"></div>
         </section>
 
         <div class="card final-bar">
-          <div class="msg"><strong>Your plan is ready to use.</strong><span>Download it as a text file, or copy it to share with your team.</span></div>
+          <div class="msg"><strong>Your plan is ready to use.</strong><span>Download it as a text file, or copy it to share with your team. The download includes the full agent log.</span></div>
           <button class="btn btn-dark btn-small" type="button" id="downloadBtn">Download plan</button>
           <button class="btn btn-outline btn-small" type="button" id="copyBtn">Copy plan</button>
           <span class="sr-only" id="copyDone" role="status"></span>
@@ -147,9 +174,25 @@
     </div>
   </div>
 
-  <footer>Built for PromptWars x Syntax Squad. Planning runs entirely in your browser: your inputs shape a deterministic plan, checked end to end by the third agent before you see it. The planning logic is tested: run npm test in the GitHub repo.</footer>
+  <!-- LIVE TESTS -->
+  <section class="card section test-card" aria-labelledby="testsH">
+    <span class="agent-badge d">Proof — not a claim</span>
+    <div class="section-head"><h2 id="testsH">Tests, run live in this page</h2><span class="note">Same 66 checks as <span class="mono">npm test</span></span></div>
+    <p class="test-intro">These checks run in your browser, on the same planning code the app uses — budget sums, schedule overlaps, checklist dates, checker fixes, input validation and escaping. They run automatically when the page opens.</p>
+    <p class="test-summary" id="testSummary" role="status" aria-live="polite">Running tests…</p>
+    <div class="test-actions">
+      <button class="btn btn-dark btn-small" type="button" id="runTestsBtn">Run tests again</button>
+      <button class="btn btn-outline btn-small" type="button" id="sampleBtn">Download sample plan (demo)</button>
+    </div>
+    <ol class="test-list" id="testList"></ol>
+    <p class="hint">The same checks also run in Node (<span class="mono">npm test</span>, no dependencies) and in a browser at <span class="mono">tests/run-tests.html</span>. GitHub Actions runs them on every push to main.</p>
+  </section>
+  </main>
+
+  <footer>Built for PromptWars x Syntax Squad. Planning runs entirely in your browser: your inputs shape a deterministic plan, checked end to end by the third agent before you see it. The planning logic is tested — 66 tests, live on this page, or run npm test in the GitHub repo. See TESTING.md and ARCHITECTURE.md.</footer>
 </div>
 <script src="planner.js"></script>
+<script src="tests/assertions.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
