@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Trio tests</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px}li.pass{color:#1B6B3A}li.fail{color:#9E2B25}</style>
+</head>
+<body>
+<h1>Agent Trio tests</h1>
+<p>Same checks as <code>npm test</code>, run in the browser. Open this file next to planner.js.</p>
+<p id="summary">Running…</p>
+<ul id="results"></ul>
+<script src="../planner.js"></script>
+<script src="assertions.js"></script>
+<script>
+(function () {
+  var assert = {
+    strictEqual: function (a, b, m) { if (a !== b) throw new Error((m || "") + " expected " + b + ", got " + a); },
+    deepStrictEqual: function (a, b, m) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || "") + " values differ"); },
+    ok: function (v, m) { if (!v) throw new Error(m || "expected a true value"); },
+    throws: function (fn) { var threw = false; try { fn(); } catch (e) { threw = true; } if (!threw) throw new Error("expected a throw"); }
+  };
+  var checks = TrioAssertions.run(Planner, assert);
+  var passed = checks.filter(function (c) { return c.pass; }).length;
+  document.getElementById("summary").textContent = passed + " of " + checks.length + " tests passed.";
+  var ul = document.getElementById("results");
+  checks.forEach(function (c) {
+    var li = document.createElement("li");
+    li.className = c.pass ? "pass" : "fail";
+    li.textContent = (c.pass ? "PASS " : "FAIL ") + c.name + (c.pass ? "" : " - " + c.error);
+    ul.appendChild(li);
+  });
+})();
+</script>
+</body>
+</html>
