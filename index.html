@@ -5,12 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="description" content="Agent Trio AI Event Planner: three agents plan your event as a team — Mastermind plans, Workhorse builds, Devil's Advocate checks and fixes." />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none';" />
 <link rel="icon" href="data:," />
 <title>Agent Trio AI Event Planner</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the main content</a>
@@ -30,12 +28,15 @@
   <main id="main">
   <section class="card ps-box" aria-labelledby="psH">
     <h2 id="psH">Problem statement</h2>
-    <p><strong>The Agent Trio (AI Event Planner).</strong> Build an app where three AI agents work as a team to plan an event: given the event type, date, budget and number of guests, the agents must produce a schedule, a budget split and a checklist — and the plan must be checked for mistakes before it is shown. That is exactly what this page does.</p>
+    <blockquote>
+      <p>The Agent Trio (AI Event Planner). The user enters the event type, date, budget and number of guests. Three agents, Mastermind, Workhorse and Devil's Advocate, work as a team to create a schedule, a budget split and a checklist. The goal is a plan that is practical, checked and ready to use.</p>
+    </blockquote>
+    <p>That is exactly what this page does: you enter the event type, date, budget and number of guests, the three agents build the schedule, budget split and checklist, and the Devil's Advocate checks the plan for mistakes before it is shown.</p>
     <ul class="map-list">
       <li><strong>Three agents as a team</strong> — Mastermind plans, Workhorse builds, Devil's Advocate checks. See the three agent cards and the agent log below.</li>
       <li><strong>Schedule, budget, checklist</strong> — every plan has all three, with owners and due dates. See the results sections.</li>
       <li><strong>Checked before delivery</strong> — the Devil's Advocate finds risks, fixes them, and shows before and after values. See “What the checker changed”.</li>
-      <li><strong>Proven, not claimed</strong> — 66 automated tests run live on this page (see “Tests, run live in this page”) and with <span class="mono">npm test</span> in the repo.</li>
+      <li><strong>Proven, not claimed</strong> — 71 automated tests run live on this page (see “Tests, run live in this page”) and with <span class="mono">npm test</span> in the repo.</li>
     </ul>
   </section>
 
@@ -57,7 +58,7 @@
         <option value="other">Other</option>
       </select>
 
-      <label for="eventName">Event name <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <label for="eventName">Event name <span class="opt">(optional)</span></label>
       <input id="eventName" type="text" placeholder="e.g. Aarohan 2026" maxlength="60" />
 
       <label for="eventDate">Event date</label>
@@ -74,8 +75,9 @@
       <div class="field-err" id="guestsErr" role="alert">Enter between 5 and 5,000 guests.</div>
 
       <button class="btn btn-primary" type="submit" id="runBtn">Run the Agent Trio</button>
-      <button class="btn btn-ghost" type="button" id="demoBtn">Fill the demo example</button>
-      <p class="hint" style="margin-top:12px">Demo example: college fest, 20 Dec 2026, Rs. 50,000, 200 guests.</p>
+      <button class="btn btn-ghost" type="button" id="demoBtn">Load demo: college fest</button>
+      <button class="btn btn-ghost" type="button" id="demo2Btn">Load demo: wedding</button>
+      <p class="hint demo-hint">Demo 1: college fest, 20 Dec 2026, Rs. 50,000, 200 guests. Demo 2: wedding, 15 Jan 2027, Rs. 2,00,000, 300 guests. Both budgets add up exactly.</p>
     </form>
 
     <!-- MAIN COLUMN -->
@@ -118,7 +120,7 @@
           <div class="card stat"><div class="k">Event</div><div class="v" id="sumEvent">-</div><div class="s" id="sumDate">-</div></div>
           <div class="card stat"><div class="k">Budget</div><div class="v" id="sumBudget">-</div><div class="s" id="sumPerHead">-</div></div>
           <div class="card stat"><div class="k">Guests</div><div class="v" id="sumGuests">-</div><div class="s" id="sumDays">-</div></div>
-          <div class="card stat"><div class="k">Plan status</div><div class="v" style="color:var(--green)">Checked</div><div class="s" id="sumRisks">-</div></div>
+          <div class="card stat"><div class="k">Plan status</div><div class="v ok-green">Checked</div><div class="s" id="sumRisks">-</div></div>
         </div>
 
         <section class="card section" aria-labelledby="stepsH">
@@ -165,8 +167,9 @@
         </section>
 
         <div class="card final-bar">
-          <div class="msg"><strong>Your plan is ready to use.</strong><span>Download it as a text file, or copy it to share with your team. The download includes the full agent log.</span></div>
-          <button class="btn btn-dark btn-small" type="button" id="downloadBtn">Download plan</button>
+          <div class="msg"><strong>Your plan is ready to use.</strong><span>Download it as a text or Markdown file, or copy it to share with your team. The download includes the full agent log.</span></div>
+          <button class="btn btn-dark btn-small" type="button" id="downloadBtn">Download plan (.txt)</button>
+          <button class="btn btn-dark btn-small" type="button" id="downloadMdBtn">Download plan (.md)</button>
           <button class="btn btn-outline btn-small" type="button" id="copyBtn">Copy plan</button>
           <span class="sr-only" id="copyDone" role="status"></span>
         </div>
@@ -177,7 +180,7 @@
   <!-- LIVE TESTS -->
   <section class="card section test-card" aria-labelledby="testsH">
     <span class="agent-badge d">Proof — not a claim</span>
-    <div class="section-head"><h2 id="testsH">Tests, run live in this page</h2><span class="note">Same 66 checks as <span class="mono">npm test</span></span></div>
+    <div class="section-head"><h2 id="testsH">Tests, run live in this page</h2><span class="note">Same 71 checks as <span class="mono">npm test</span></span></div>
     <p class="test-intro">These checks run in your browser, on the same planning code the app uses — budget sums, schedule overlaps, checklist dates, checker fixes, input validation and escaping. They run automatically when the page opens.</p>
     <p class="test-summary" id="testSummary" role="status" aria-live="polite">Running tests…</p>
     <div class="test-actions">
@@ -189,10 +192,10 @@
   </section>
   </main>
 
-  <footer>Built for PromptWars x Syntax Squad. Planning runs entirely in your browser: your inputs shape a deterministic plan, checked end to end by the third agent before you see it. The planning logic is tested — 66 tests, live on this page, or run npm test in the GitHub repo. See TESTING.md and ARCHITECTURE.md.</footer>
+  <footer>Built for PromptWars x Syntax Squad. Planning runs entirely in your browser: your inputs shape a deterministic plan, checked end to end by the third agent before you see it. The planning logic is tested — 71 tests, live on this page, or run npm test in the GitHub repo. See TESTING.md and ARCHITECTURE.md.</footer>
 </div>
-<script src="planner.js"></script>
+<script src="assets/planner.js"></script>
 <script src="tests/assertions.js"></script>
-<script src="app.js"></script>
+<script src="assets/app.js"></script>
 </body>
 </html>
