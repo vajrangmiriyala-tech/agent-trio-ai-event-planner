@@ -10,7 +10,7 @@ is installed.
 npm test
 ```
 
-Expected result: 66 tests, 66 passed, 0 failed.
+Expected result: 79 tests, 79 passed, 0 failed (71 shared checks plus 8 static file checks).
 
 Check the files parse, without running the suite:
 
@@ -21,22 +21,56 @@ npm run check
 ## Run the same checks in the app
 
 Open `index.html`. The section "Tests, run live in this page" runs the
-same 66 checks automatically when the page opens and lists every test
+same 71 checks automatically when the page opens and lists every test
 by name with PASS or FAIL. "Run tests again" re-runs them. This is the
 same code as `npm test`, not a second suite.
 
 ## Run the same checks in a browser test page
 
-Open `tests/run-tests.html` in a browser (next to `planner.js`).
-It runs the same checks from `tests/assertions.js` and prints
-pass or fail for each one.
+Open `tests/run-tests.html` in a browser (next to `planner.js`). It
+runs the same checks from `tests/assertions.js` and prints pass or
+fail for each one. The page has no inline script: the runner is
+`tests/run-tests.js`.
+
+## Static file checks (part of `npm test`)
+
+`tests/static.test.js` adds 8 checks that read the shipped files:
+zero external requests (no Google Fonts, no `http(s)` URL at all),
+stylesheets with no `@import` and no external `url()`, a CSP meta tag
+in `index.html`, zero inline scripts, zero inline event handlers, zero
+`innerHTML` assignments / `eval` / `new Function` / `document.write`,
+every script and stylesheet in `index.html` a local file that exists,
+and the test page loading the same shared assertions file as the app.
+
+## Browser end-to-end check
+
+```
+npm run e2e
+```
+
+`tests/e2e.js` serves the repo over local HTTP and opens the real page
+in headless Chromium (Playwright, a devDependency). It proves the app
+renders and works in a real browser: the live tests pass (71/71), both
+demos build exact plans, the .md download works, copy reports back,
+`tests/run-tests.html` agrees, the mobile viewport has no horizontal
+overflow, and no request ever leaves the machine and no console error
+appears. Screenshots go to `tests/e2e-shots/` when `E2E_SHOTS` is set,
+or `/tmp/agent-trio-e2e` by default. First run needs Chromium:
+`npx playwright install chromium`.
+
+Note: the page's CSP (`script-src 'self'`, no `unsafe-eval`) blocks the
+predicate scripts Playwright injects to poll the page, so the E2E
+script runs its browser context with `bypassCSP: true`. That bypass is
+for the test harness only — the app is still served with its CSP meta
+tag, and the CSP itself is proved by the static tests above.
 
 ## Run the tests on every push
 
 `.github/workflows/test.yml` runs `npm test` on Node 20 for every
-push and pull request to `main`.
+push and pull request to `main`, then installs Chromium and runs the
+browser E2E check (`npm run e2e`) on pushes to `main`.
 
-## What the 66 tests cover
+## What the 71 shared checks cover
 
 - **Budget split sums exactly (12 tests):** the demo case
   (college fest, Rs. 50,000, 200 guests, exact lines 9,000 + 8,000 +
@@ -85,6 +119,13 @@ push and pull request to `main`.
   `timeLabel`/`minsToTime`/`dateShort`/`todayString`, 6 numbered
   Mastermind steps, and the same input twice giving the same plan
   with the templates untouched.
+- **Second demo: wedding (5 tests):** wedding, 15 January 2027,
+  Rs. 2,00,000, 300 guests — exact budget lines 48,000 + 64,000 +
+  28,000 + 20,000 + 12,000 + 12,000 + 16,000 = Rs. 2,00,000, Rs. 666
+  per guest, 37 days out, schedule 7 AM to 4 PM in 11 blocks with no
+  overlaps, 11 checklist items and 3 risks (including the spending
+  gate, no crowd risk at exactly 300 guests), no money move needed,
+  and the plan matching the shared `DEMOS` record in `planner.js`.
 
 ## How the tests are organised
 
